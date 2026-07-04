@@ -82,6 +82,7 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
                   src={`https://img.youtube.com/vi/${t.key}/hqdefault.jpg`}
                   alt={t.name}
                   loading="lazy"
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/40 group-hover:bg-black/60 transition-colors flex items-center justify-center">
@@ -124,6 +125,7 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
                   src={tmdb.getPosterUrl(p.file_path)}
                   alt="Poster"
                   loading="lazy"
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </button>
@@ -159,6 +161,7 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
             <img
               src={activePoster}
               alt="Poster"
+              referrerPolicy="no-referrer"
               className="w-full h-auto rounded-lg"
             />
           )}

@@ -68,6 +68,7 @@ export const Hero = () => {
             className="w-full h-full object-cover object-[center_20%]"
             fetchpriority="high"
             decoding="async"
+            referrerPolicy="no-referrer"
           />
           {/* L→R darkening for readability */}
           <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />

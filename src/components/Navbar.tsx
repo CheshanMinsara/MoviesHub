@@ -162,6 +162,7 @@ export const Navbar = () => {
               <img
                 src={r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : '/placeholder.svg'}
                 alt=""
+                referrerPolicy="no-referrer"
                 className="w-10 h-14 object-cover rounded"
               />
               <div className="flex-1 min-w-0">

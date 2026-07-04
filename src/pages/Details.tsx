@@ -292,6 +292,7 @@ const Details = () => {
             className="w-full h-full object-cover object-top"
             loading="eager"
             fetchpriority="high"
+            referrerPolicy="no-referrer"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
@@ -404,6 +405,7 @@ const Details = () => {
                         alt={member.name}
                         className="w-full h-full object-cover"
                         loading="lazy"
+                        referrerPolicy="no-referrer"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">

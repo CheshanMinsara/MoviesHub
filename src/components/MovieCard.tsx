@@ -47,6 +47,7 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
               loading={isPriority ? 'eager' : 'lazy'}
               fetchpriority={isPriority ? 'high' : 'auto'}
               decoding="async"
+              referrerPolicy="no-referrer"
               className="w-full h-full object-cover transition-smooth group-hover:scale-[1.08]"
             />
 

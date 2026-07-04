@@ -108,6 +108,7 @@ const DownloadPage = () => {
           <img 
             src={backdropUrl} 
             alt="" 
+            referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-20 blur-xl"
           />
         )}
@@ -135,6 +136,7 @@ const DownloadPage = () => {
                 <img 
                   src={posterUrl} 
                   alt={title}
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
               </div>
