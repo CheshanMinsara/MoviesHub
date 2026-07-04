@@ -15,12 +15,12 @@ import { slugify } from '@/lib/utils';
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
     return type === 'movie' 
-      ? `https://vidfast.pro/movie/${tmdbId}` 
-      : `https://vidfast.pro/tv/${tmdbId}/${s}/${e}`;
+      ? `https://player.videasy.net/movie/${tmdbId}` 
+      : `https://player.videasy.net/tv/${tmdbId}/${s}/${e}`;
   }
   return type === 'movie' 
-    ? `https://player.videasy.net/movie/${tmdbId}` 
-    : `https://player.videasy.net/tv/${tmdbId}/${s}/${e}`;
+    ? `https://vidfast.pro/movie/${tmdbId}` 
+    : `https://vidfast.pro/tv/${tmdbId}/${s}/${e}`;
 };
 
 export interface CastMember {
