@@ -3,7 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 
 import Index from "./pages/Index";
 import Movies from "./pages/Movies";
@@ -13,7 +13,6 @@ import Details from "./pages/Details";
 import Search from "./pages/Search";
 import History from "./pages/History";
 import MyList from "./pages/MyList";
-import Download from "./pages/Download";
 import Contact from "./pages/Contact";
 import ScrollToTop from "./components/ScrollToTop";
 import { Footer } from "./components/Footer";
@@ -24,6 +23,69 @@ const NotFound = React.lazy(() => import("./pages/NotFound"));
 const queryClient = new QueryClient();
 
 const AppContent = () => {
+  useEffect(() => {
+    // Prevent right click (context menu)
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+
+    // Prevent inspection keyboard shortcuts
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // F12 key
+      if (e.key === "F12" || e.keyCode === 123) {
+        e.preventDefault();
+        return;
+      }
+
+      const isCtrlOrCmd = e.ctrlKey || e.metaKey;
+      const isShift = e.shiftKey;
+      const isAltOrOpt = e.altKey;
+
+      if (isCtrlOrCmd) {
+        // Ctrl+Shift+I / Cmd+Opt+I (Developer Tools)
+        // Ctrl+Shift+J / Cmd+Opt+J (Console)
+        // Ctrl+Shift+C / Cmd+Opt+C (Inspect Element)
+        // Ctrl+U / Cmd+Opt+U (View Source)
+        const keyUpper = e.key.toUpperCase();
+        if (isShift && (keyUpper === "I" || keyUpper === "J" || keyUpper === "C")) {
+          e.preventDefault();
+          return;
+        }
+        if (isAltOrOpt && (keyUpper === "I" || keyUpper === "J" || keyUpper === "C")) {
+          e.preventDefault();
+          return;
+        }
+        if (keyUpper === "U") {
+          e.preventDefault();
+          return;
+        }
+
+        // Key code fallback
+        const keyCode = e.keyCode || e.which;
+        if (isShift && (keyCode === 73 || keyCode === 74 || keyCode === 67)) { // 73=I, 74=J, 67=C
+          e.preventDefault();
+          return;
+        }
+        if (isAltOrOpt && (keyCode === 73 || keyCode === 74 || keyCode === 67)) {
+          e.preventDefault();
+          return;
+        }
+        if (keyCode === 85) { // 85=U
+          e.preventDefault();
+          return;
+        }
+      }
+    };
+
+    document.addEventListener("contextmenu", handleContextMenu);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("contextmenu", handleContextMenu);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   return (
     <BrowserRouter>
       <ScrollToTop />
@@ -45,7 +107,6 @@ const AppContent = () => {
           <Route path="/anime" element={<Anime />} />
           <Route path="/my-list" element={<MyList />} />
           <Route path="/history" element={<History />} />
-          <Route path="/download" element={<Download />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/:type/:id/:slug" element={<Details />} />
           <Route path="/search" element={<Search />} />

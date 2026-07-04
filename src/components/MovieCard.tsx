@@ -39,7 +39,7 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
       style={{ animationDelay: `${delay}s` }}
     >
       <Link to={`/${mediaType}/${movie.id}/${slug}`} className="block">
-        <div className="group relative overflow-hidden rounded-xl shadow-card transition-smooth hover:shadow-glow hover:ring-1 hover:ring-primary/50">
+        <div className="group relative overflow-hidden rounded-xl shadow-card transition-smooth hover:scale-[1.03] hover:shadow-glow hover:shadow-primary/30 hover:ring-1 hover:ring-primary/50">
           <div className="aspect-[2/3] relative overflow-hidden bg-muted">
             <img
               src={tmdb.getPosterUrl(movie.poster_path)}

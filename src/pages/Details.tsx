@@ -4,7 +4,7 @@ import { Navbar } from '@/components/Navbar';
 import { Movie, MovieDetails, Episode, tmdb } from '@/lib/tmdb';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Star, Calendar, Clock, ArrowLeft, Play, Download, Info, Plus, Check } from 'lucide-react';
+import { Star, Calendar, Clock, ArrowLeft, Play, Info, Plus, Check } from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
 import { Recommendations } from '@/components/Recommendations';
 import { InArticleAd } from '@/components/AdSense';
@@ -182,17 +182,7 @@ const Details = () => {
     }
   }, [selectedSeason, selectedEpisode, showPlayer]);
 
-  const handleDownloadClick = () => {
-    if (!details || !id) return;
-    
-    const params = new URLSearchParams({
-      type: type || 'movie',
-      id: id,
-      ...(type === 'tv' && { s: String(selectedSeason), e: String(selectedEpisode) })
-    });
-    
-    navigate(`/download?${params.toString()}`);
-  };
+
 
   useEffect(() => {
     if (showPlayer) setPlayerLoading(true);
@@ -353,15 +343,6 @@ const Details = () => {
                 >
                   <Play className="h-5 w-5 fill-current" />
                   Watch Now
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={handleDownloadClick}
-                  className="gap-2 border-primary/40 bg-background/40 backdrop-blur-sm hover:bg-primary/10 hover:border-primary hover:scale-105 transition-all duration-300"
-                >
-                  <Download className="h-5 w-5" />
-                  Download
                 </Button>
                 <Button
                   size="lg"
@@ -572,20 +553,19 @@ const Details = () => {
           </Button>
           <Button
             variant="outline"
-            onClick={handleDownloadClick}
-            className="gap-2 border-primary/40 h-12 px-4"
-          >
-            <Download className="h-5 w-5" />
-          </Button>
-          <Button
-            variant="outline"
             onClick={handleListToggle}
-            className="gap-2 border-primary/40 h-12 px-4"
+            className="flex-1 gap-2 border-primary/40 h-12"
           >
             {isMovieInList ? (
-              <Check className="h-5 w-5 text-primary" />
+              <>
+                <Check className="h-5 w-5 text-primary" />
+                In List
+              </>
             ) : (
-              <Plus className="h-5 w-5" />
+              <>
+                <Plus className="h-5 w-5" />
+                Add to List
+              </>
             )}
           </Button>
         </div>
