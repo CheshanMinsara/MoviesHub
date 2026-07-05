@@ -93,7 +93,7 @@ const WatchHistory = () => {
 
               return (
                 <div
-                  key={`${mediaType}-${item.id}`}
+                  key={`${mediaType}-${item.id}-${index}`}
                   className="opacity-0 animate-fade-in-up"
                   style={{ animationDelay: `${index * 0.05}s` }}
                 >

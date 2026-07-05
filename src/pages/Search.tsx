@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { MovieGrid } from '@/components/MovieGrid';
@@ -29,8 +29,22 @@ const Search = () => {
       }
 
       try {
-        const { results: searchResults, totalPages } = await tmdb.search(query.trim(), page);
-        setResults((prev) => (page === 1 ? searchResults : [...prev, ...searchResults]));
+        const tmdbPage1 = (page - 1) * 2 + 1;
+        const tmdbPage2 = (page - 1) * 2 + 2;
+
+        const [res1, res2] = await Promise.all([
+          tmdb.search(query.trim(), tmdbPage1),
+          tmdb.search(query.trim(), tmdbPage2).catch(() => ({ results: [], totalPages: 1 }))
+        ]);
+
+        const combinedResults = [...res1.results, ...res2.results];
+        const uniqueResults = combinedResults.filter(
+          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index
+        );
+
+        const totalPages = Math.ceil(Math.max(res1.totalPages, res2.totalPages) / 2);
+
+        setResults((prev) => (page === 1 ? uniqueResults : [...prev, ...uniqueResults]));
         setHasMore(page < totalPages);
       } catch (error) {
         console.error('Error searching:', error);
@@ -43,10 +57,43 @@ const Search = () => {
     searchContent();
   }, [query, page]);
 
-  const loadMore = () => {
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  const isLoadingMoreRef = useRef(isLoadingMore);
+  const hasMoreRef = useRef(hasMore);
+
+  useEffect(() => {
+    isLoadingMoreRef.current = isLoadingMore;
+    hasMoreRef.current = hasMore;
+  }, [isLoadingMore, hasMore]);
+
+  const loadMore = useCallback(() => {
+    if (isLoadingMoreRef.current || !hasMoreRef.current) return;
     setIsLoadingMore(true);
     setPage((prev) => prev + 1);
-  };
+  }, []);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          loadMore();
+        }
+      },
+      { rootMargin: '1000px' }
+    );
+
+    const current = loadMoreRef.current;
+    if (current) {
+      observer.observe(current);
+    }
+
+    return () => {
+      if (current) {
+        observer.unobserve(current);
+      }
+    };
+  }, [loadMore]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -71,25 +118,11 @@ const Search = () => {
 
         <MovieGrid movies={results} isLoading={isLoading} />
 
-        {!isLoading && hasMore && results.length > 0 && (
-          <div className="flex justify-center mt-12">
-            <Button
-              onClick={loadMore}
-              disabled={isLoadingMore}
-              size="lg"
-              className="gap-2 gradient-brand text-white border-0 shadow-glow hover:scale-105 transition-transform"
-            >
-              {isLoadingMore ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  Loading...
-                </>
-              ) : (
-                'Load More'
-              )}
-            </Button>
-          </div>
-        )}
+        <div ref={loadMoreRef} className="h-10 mt-8 flex justify-center items-center">
+          {isLoadingMore && (
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          )}
+        </div>
       </div>
     </div>
   );

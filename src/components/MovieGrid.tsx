@@ -30,7 +30,7 @@ export const MovieGrid = ({ movies, isLoading, mediaType }: MovieGridProps) => {
   return (
     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-6 pt-2">
       {movies.map((movie, index) => (
-        <MovieCard key={movie.id} movie={movie} index={index} mediaType={mediaType} />
+        <MovieCard key={`${movie.id}-${index}`} movie={movie} index={index} mediaType={mediaType} />
       ))}
     </div>
   );

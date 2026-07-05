@@ -50,11 +50,28 @@ const Anime = () => {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const { results, totalPages } = await tmdb.getAnime(
-          { genre: selectedGenre, year: selectedYear, language: selectedLanguage, sort: sortBy },
-          page
+        const tmdbPage1 = (page - 1) * 2 + 1;
+        const tmdbPage2 = (page - 1) * 2 + 2;
+
+        const [res1, res2] = await Promise.all([
+          tmdb.getAnime(
+            { genre: selectedGenre, year: selectedYear, language: selectedLanguage, sort: sortBy },
+            tmdbPage1
+          ),
+          tmdb.getAnime(
+            { genre: selectedGenre, year: selectedYear, language: selectedLanguage, sort: sortBy },
+            tmdbPage2
+          ).catch(() => ({ results: [], totalPages: 1 }))
+        ]);
+
+        const combinedResults = [...res1.results, ...res2.results];
+        const uniqueResults = combinedResults.filter(
+          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index
         );
-        setItems((prev) => (page === 1 ? results : [...prev, ...results]));
+
+        const totalPages = Math.ceil(Math.max(res1.totalPages, res2.totalPages) / 2);
+
+        setItems((prev) => (page === 1 ? uniqueResults : [...prev, ...uniqueResults]));
         setHasMore(page < totalPages);
       } catch (error) {
         console.error('Error fetching anime:', error);
@@ -79,18 +96,26 @@ const Anime = () => {
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
+  const isLoadingMoreRef = useRef(isLoadingMore);
+  const hasMoreRef = useRef(hasMore);
+
+  useEffect(() => {
+    isLoadingMoreRef.current = isLoadingMore;
+    hasMoreRef.current = hasMore;
+  }, [isLoadingMore, hasMore]);
+
   const loadMore = useCallback(() => {
-    if (isLoadingMore || !hasMore) return;
+    if (isLoadingMoreRef.current || !hasMoreRef.current) return;
     setIsLoadingMore(true);
     setPage((prev) => prev + 1);
-  }, [isLoadingMore, hasMore]);
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting) loadMore();
       },
-      { rootMargin: '200px' }
+      { rootMargin: '1000px' }
     );
     const current = loadMoreRef.current;
     if (current) observer.observe(current);

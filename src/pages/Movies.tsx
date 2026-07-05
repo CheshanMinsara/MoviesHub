@@ -125,8 +125,22 @@ const Movies = () => {
           country: selectedCountry,
           sort: sortBy,
         };
-        const { results, totalPages } = await tmdb.getFiltered('movie', filters, page);
-        setMovies((prev) => (page === 1 ? results : [...prev, ...results]));
+        const tmdbPage1 = (page - 1) * 2 + 1;
+        const tmdbPage2 = (page - 1) * 2 + 2;
+
+        const [res1, res2] = await Promise.all([
+          tmdb.getFiltered('movie', filters, tmdbPage1),
+          tmdb.getFiltered('movie', filters, tmdbPage2).catch(() => ({ results: [], totalPages: 1 }))
+        ]);
+
+        const combinedResults = [...res1.results, ...res2.results];
+        const uniqueResults = combinedResults.filter(
+          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index
+        );
+
+        const totalPages = Math.ceil(Math.max(res1.totalPages, res2.totalPages) / 2);
+
+        setMovies((prev) => (page === 1 ? uniqueResults : [...prev, ...uniqueResults]));
         setHasMore(page < totalPages);
       } catch (error) {
         console.error('Error fetching movies:', error);
@@ -152,11 +166,19 @@ const Movies = () => {
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
+  const isLoadingMoreRef = useRef(isLoadingMore);
+  const hasMoreRef = useRef(hasMore);
+
+  useEffect(() => {
+    isLoadingMoreRef.current = isLoadingMore;
+    hasMoreRef.current = hasMore;
+  }, [isLoadingMore, hasMore]);
+
   const loadMore = useCallback(() => {
-    if (isLoadingMore || !hasMore) return;
+    if (isLoadingMoreRef.current || !hasMoreRef.current) return;
     setIsLoadingMore(true);
     setPage((prev) => prev + 1);
-  }, [isLoadingMore, hasMore]);
+  }, []);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -165,7 +187,7 @@ const Movies = () => {
           loadMore();
         }
       },
-      { rootMargin: '200px' }
+      { rootMargin: '1000px' }
     );
 
     const current = loadMoreRef.current;
