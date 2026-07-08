@@ -29,6 +29,7 @@ export const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
+  const mobileSearchRef = useRef<HTMLDivElement>(null);
 
   // Banner offset
   useEffect(() => {
@@ -93,7 +94,10 @@ export const Navbar = () => {
   // Click outside + Esc
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
+      const clickedEl = e.target as Node;
+      const clickedInsideDesktop = searchRef.current?.contains(clickedEl);
+      const clickedInsideMobile = mobileSearchRef.current?.contains(clickedEl);
+      if (!clickedInsideDesktop && !clickedInsideMobile) {
         setShowDropdown(false);
       }
     };
@@ -322,8 +326,9 @@ export const Navbar = () => {
 
         {/* Mobile inline search */}
         <div
-          className={`md:hidden overflow-hidden transition-all duration-300 ${
-            isSearchOpen ? 'max-h-[80vh] opacity-100' : 'max-h-0 opacity-0'
+          ref={mobileSearchRef}
+          className={`md:hidden transition-all duration-300 ${
+            isSearchOpen ? 'max-h-[80vh] opacity-100 overflow-visible' : 'max-h-0 opacity-0 overflow-hidden'
           }`}
         >
           <div className="container mx-auto px-4 pb-4 relative">
@@ -335,6 +340,7 @@ export const Navbar = () => {
                 placeholder="Search movies, shows..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => searchResults.length > 0 && setShowDropdown(true)}
                 className="pl-10 pr-10 h-11 rounded-full bg-secondary border-border"
                 autoFocus={isSearchOpen}
               />

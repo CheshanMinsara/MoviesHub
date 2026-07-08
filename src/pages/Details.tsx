@@ -474,7 +474,7 @@ const Details = () => {
 
 
             <div className="max-w-5xl mx-auto">
-              <div className="relative w-full aspect-video rounded-lg overflow-hidden shadow-glow bg-black">
+              <div className="relative w-full aspect-video rounded-none md:rounded-lg overflow-visible md:overflow-hidden shadow-glow bg-black">
                 {playerLoading && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
                     <div className="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
@@ -483,10 +483,10 @@ const Details = () => {
                 <iframe
                   key={`${selectedServer}-${selectedSeason}-${selectedEpisode}`}
                   src={videoUrl}
-                  className="w-full h-full"
+                  className="w-full h-full select-none touch-manipulation"
                   allowFullScreen
                   allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
-                  style={{ border: 'none' }}
+                  style={{ border: 'none', pointerEvents: 'auto' }}
                   onLoad={() => setPlayerLoading(false)}
                 />
               </div>

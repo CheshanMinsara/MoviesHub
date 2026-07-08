@@ -23,13 +23,20 @@ export const AdSense = ({ adSlot, adFormat = 'auto', className = '' }: AdSensePr
     let timeout: ReturnType<typeof setTimeout>;
     
     const initAd = () => {
-      // Ensure the container is in the DOM and has width
-      if (adRef.current && adRef.current.offsetWidth > 0 && !adRef.current.querySelector('iframe')) {
-        try {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-          setAdLoaded(true);
-        } catch (e) {
-          console.error('AdSense error:', e);
+      if (adRef.current && adRef.current.offsetWidth > 0) {
+        const ins = adRef.current.querySelector('ins.adsbygoogle');
+        if (ins) {
+          if (ins.hasAttribute('data-ad-initialized') || ins.hasAttribute('data-adsbygoogle-status')) {
+            setAdLoaded(true);
+            return;
+          }
+          try {
+            ins.setAttribute('data-ad-initialized', 'true');
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+            setAdLoaded(true);
+          } catch (e) {
+            console.error('AdSense error:', e);
+          }
         }
       } else if (!adLoaded) {
         timeout = setTimeout(initAd, 500);
@@ -74,12 +81,20 @@ export const InArticleAd = ({ className = '' }: { className?: string }) => {
     let timeout: ReturnType<typeof setTimeout>;
     
     const initAd = () => {
-      if (adRef.current && adRef.current.offsetWidth > 0 && !adRef.current.querySelector('iframe')) {
-        try {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-          setAdLoaded(true);
-        } catch (e) {
-          console.error('AdSense error:', e);
+      if (adRef.current && adRef.current.offsetWidth > 0) {
+        const ins = adRef.current.querySelector('ins.adsbygoogle');
+        if (ins) {
+          if (ins.hasAttribute('data-ad-initialized') || ins.hasAttribute('data-adsbygoogle-status')) {
+            setAdLoaded(true);
+            return;
+          }
+          try {
+            ins.setAttribute('data-ad-initialized', 'true');
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+            setAdLoaded(true);
+          } catch (e) {
+            console.error('AdSense error:', e);
+          }
         }
       } else if (!adLoaded) {
         timeout = setTimeout(initAd, 500);
@@ -113,12 +128,20 @@ export const InFeedAd = ({ className = '' }: { className?: string }) => {
     let timeout: ReturnType<typeof setTimeout>;
     
     const initAd = () => {
-      if (adRef.current && adRef.current.offsetWidth > 0 && !adRef.current.querySelector('iframe')) {
-        try {
-          (window.adsbygoogle = window.adsbygoogle || []).push({});
-          setAdLoaded(true);
-        } catch (e) {
-          console.error('AdSense error:', e);
+      if (adRef.current && adRef.current.offsetWidth > 0) {
+        const ins = adRef.current.querySelector('ins.adsbygoogle');
+        if (ins) {
+          if (ins.hasAttribute('data-ad-initialized') || ins.hasAttribute('data-adsbygoogle-status')) {
+            setAdLoaded(true);
+            return;
+          }
+          try {
+            ins.setAttribute('data-ad-initialized', 'true');
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+            setAdLoaded(true);
+          } catch (e) {
+            console.error('AdSense error:', e);
+          }
         }
       } else if (!adLoaded) {
         timeout = setTimeout(initAd, 500);
