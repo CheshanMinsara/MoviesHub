@@ -483,7 +483,7 @@ const Details = () => {
                 <iframe
                   key={`${selectedServer}-${selectedSeason}-${selectedEpisode}`}
                   src={videoUrl}
-                  className="w-full h-full select-none touch-manipulation"
+                  className="w-full h-full bg-black"
                   allowFullScreen
                   allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
                   style={{ border: 'none', pointerEvents: 'auto' }}
