@@ -4,8 +4,9 @@ import { Navbar } from '@/components/Navbar';
 import { Movie, MovieDetails, Episode, tmdb } from '@/lib/tmdb';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Star, Calendar, Clock, ArrowLeft, Play, Info, Plus, Check } from 'lucide-react';
+import { Star, Calendar, Clock, ArrowLeft, Play, Info, Plus, Check, CheckCircle2, Circle } from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
+import { useWatchedEpisodes } from '@/hooks/use-watched-episodes';
 import { Recommendations } from '@/components/Recommendations';
 import { InArticleAd } from '@/components/AdSense';
 import { MediaSection } from '@/components/MediaSection';
@@ -73,6 +74,7 @@ const Details = () => {
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
+  const { isWatched, toggleWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
 
   const handleListToggle = () => {
     if (!details || !type) return;
@@ -474,19 +476,19 @@ const Details = () => {
 
 
             <div className="max-w-5xl mx-auto">
-              <div className="relative w-full aspect-video rounded-none md:rounded-lg overflow-visible md:overflow-hidden shadow-glow bg-black">
+              <div className="relative w-full aspect-video rounded-none md:rounded-lg overflow-hidden shadow-glow bg-black">
                 {playerLoading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black z-10">
+                  <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
                     <div className="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
                   </div>
                 )}
                 <iframe
                   key={`${selectedServer}-${selectedSeason}-${selectedEpisode}`}
                   src={videoUrl}
-                  className="w-full h-full bg-black"
+                  className="absolute top-0 left-0 w-full h-full bg-black"
                   allowFullScreen
                   allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
-                  style={{ border: 'none', pointerEvents: 'auto' }}
+                  style={{ border: 'none', width: '100%', height: '100%' }}
                   onLoad={() => setPlayerLoading(false)}
                 />
               </div>
@@ -496,30 +498,47 @@ const Details = () => {
               <div className="mt-8">
                 <h3 className="text-xl font-semibold mb-4">Episodes</h3>
                 <div className="grid gap-3">
-                  {episodes.map((ep) => (
-                    <button
-                      key={ep.episode_number}
-                      onClick={() => setSelectedEpisode(ep.episode_number)}
-                      className={`flex items-center gap-4 p-3 rounded-lg text-left transition-colors ${
-                        selectedEpisode === ep.episode_number 
-                          ? 'bg-primary/20 border border-primary' 
-                          : 'bg-secondary/50 hover:bg-secondary'
-                      }`}
-                    >
-                      <span className="text-sm font-medium text-muted-foreground w-8">
-                        {ep.episode_number}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{ep.name}</p>
-                        {ep.overview && (
-                          <p className="text-sm text-muted-foreground line-clamp-1">{ep.overview}</p>
-                        )}
+                  {episodes.map((ep) => {
+                    const watched = isWatched(selectedSeason, ep.episode_number);
+                    return (
+                      <div
+                        key={ep.episode_number}
+                        className={`flex items-center gap-2 pr-2 rounded-lg transition-colors ${
+                          selectedEpisode === ep.episode_number 
+                            ? 'bg-primary/20 border border-primary' 
+                            : 'bg-secondary/50 hover:bg-secondary'
+                        }`}
+                      >
+                        <button
+                          onClick={() => setSelectedEpisode(ep.episode_number)}
+                          className="flex items-center gap-4 flex-1 p-3 text-left"
+                        >
+                          <span className="text-sm font-medium text-muted-foreground w-8 shrink-0">
+                            {ep.episode_number}
+                          </span>
+                          <div className="flex-1 min-w-0">
+                            <p className={`font-medium truncate ${watched ? 'text-muted-foreground line-through decoration-1' : ''}`}>{ep.name}</p>
+                            {ep.overview && (
+                              <p className="text-sm text-muted-foreground line-clamp-1">{ep.overview}</p>
+                            )}
+                          </div>
+                          {selectedEpisode === ep.episode_number && (
+                            <Play className="h-4 w-4 text-primary shrink-0" />
+                          )}
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWatched(selectedSeason, ep.episode_number);
+                          }}
+                          className={`p-2 rounded-full hover:bg-black/20 dark:hover:bg-white/10 transition-colors shrink-0 ${watched ? 'text-primary' : 'text-muted-foreground'}`}
+                          title={watched ? "Mark as unwatched" : "Mark as watched"}
+                        >
+                          {watched ? <CheckCircle2 className="h-5 w-5" /> : <Circle className="h-5 w-5" />}
+                        </button>
                       </div>
-                      {selectedEpisode === ep.episode_number && (
-                        <Play className="h-4 w-4 text-primary" />
-                      )}
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
