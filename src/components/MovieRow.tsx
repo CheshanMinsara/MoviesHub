@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MovieCard } from './MovieCard';
@@ -11,6 +11,7 @@ interface MovieRowProps {
   isLoading?: boolean;
   mediaType?: 'movie' | 'tv';
   seeAllHref?: string;
+  autoScroll?: boolean;
 }
 
 export const MovieRow = ({
@@ -20,17 +21,19 @@ export const MovieRow = ({
   isLoading,
   mediaType,
   seeAllHref,
+  autoScroll = true,
 }: MovieRowProps) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
 
-  const updateButtons = () => {
+  const updateButtons = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
     setCanPrev(el.scrollLeft > 4);
     setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  };
+  }, []);
 
   useEffect(() => {
     updateButtons();
@@ -42,16 +45,41 @@ export const MovieRow = ({
       el.removeEventListener('scroll', updateButtons);
       window.removeEventListener('resize', updateButtons);
     };
-  }, [movies.length]);
+  }, [movies.length, updateButtons]);
 
-  const scrollBy = (dir: 1 | -1) => {
+  const scrollByAmount = useCallback((dir: 1 | -1) => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!autoScroll || isHovered || movies.length === 0) return;
+
+    // Add slight random offset to prevent all rows scrolling at exactly the same time
+    const randomOffset = Math.random() * 2000;
+    
+    const interval = setInterval(() => {
+      const el = scrollRef.current;
+      if (!el) return;
+      
+      // If we can't scroll next, reset to beginning
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        scrollByAmount(1);
+      }
+    }, 5000 + randomOffset);
+
+    return () => clearInterval(interval);
+  }, [autoScroll, isHovered, movies.length, scrollByAmount]);
 
   return (
-    <section className="group/row relative">
+    <section 
+      className="group/row relative"
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+    >
       <div className="flex items-end justify-between mb-4 px-1">
         <h2 className="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
           {icon && <span aria-hidden>{icon}</span>}
@@ -70,7 +98,7 @@ export const MovieRow = ({
       <div className="relative">
         {/* Prev */}
         <button
-          onClick={() => scrollBy(-1)}
+          onClick={() => scrollByAmount(-1)}
           aria-label="Scroll left"
           className={`hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 h-12 w-12 items-center justify-center rounded-full bg-black/70 backdrop-blur border border-white/10 text-white transition-all duration-300 hover:bg-primary hover:scale-110 ${canPrev ? 'opacity-0 group-hover/row:opacity-100' : 'opacity-0 pointer-events-none'}`}
         >
@@ -79,7 +107,7 @@ export const MovieRow = ({
 
         {/* Next */}
         <button
-          onClick={() => scrollBy(1)}
+          onClick={() => scrollByAmount(1)}
           aria-label="Scroll right"
           className={`hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 h-12 w-12 items-center justify-center rounded-full bg-black/70 backdrop-blur border border-white/10 text-white transition-all duration-300 hover:bg-primary hover:scale-110 ${canNext ? 'opacity-0 group-hover/row:opacity-100' : 'opacity-0 pointer-events-none'}`}
         >
