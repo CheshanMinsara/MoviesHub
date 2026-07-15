@@ -4,8 +4,8 @@ import "./index.css";
 
 createRoot(document.getElementById("root")!).render(<App />);
 
-// Hide splash as soon as the app is mounted — don't wait for images/ads/window load
-requestAnimationFrame(() => {
+// Hide splash after 2.5s to show off the cool marquee animation
+setTimeout(() => {
   requestAnimationFrame(() => {
     const splash = document.getElementById("app-splash");
     if (splash) {
@@ -13,4 +13,4 @@ requestAnimationFrame(() => {
       setTimeout(() => splash.remove(), 400);
     }
   });
-});
+}, 2500);
