@@ -9,7 +9,7 @@ export const Footer = () => {
       <div className="absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
 
       <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
           {/* Brand */}
           <div className="md:col-span-2">
             <Link to="/" className="inline-flex items-center gap-2 mb-3">
@@ -38,6 +38,15 @@ export const Footer = () => {
             </ul>
           </div>
 
+
+          {/* Legal */}
+          <div>
+            <h4 className="text-sm font-semibold mb-4 text-foreground/90 uppercase tracking-wider">Legal</h4>
+            <ul className="space-y-2 text-sm">
+              <li><Link to="/terms" className="text-muted-foreground hover:text-primary transition-colors">Terms of Service</Link></li>
+              <li><Link to="/disclaimer" className="text-muted-foreground hover:text-primary transition-colors">Disclaimer</Link></li>
+            </ul>
+          </div>
           {/* Connect */}
           <div>
             <h4 className="text-sm font-semibold mb-4 text-foreground/90 uppercase tracking-wider">Connect</h4>

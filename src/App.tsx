@@ -14,6 +14,8 @@ import Search from "./pages/Search";
 import History from "./pages/History";
 import MyList from "./pages/MyList";
 import Contact from "./pages/Contact";
+import Terms from "./pages/Terms";
+import Disclaimer from "./pages/Disclaimer";
 import ScrollToTop from "./components/ScrollToTop";
 import { Footer } from "./components/Footer";
 import BackToTop from "./components/BackToTop";
@@ -108,6 +110,8 @@ const AppContent = () => {
           <Route path="/my-list" element={<MyList />} />
           <Route path="/history" element={<History />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/disclaimer" element={<Disclaimer />} />
           <Route path="/:type/:id/:slug" element={<Details />} />
           <Route path="/search" element={<Search />} />
           <Route path="*" element={<NotFound />} />

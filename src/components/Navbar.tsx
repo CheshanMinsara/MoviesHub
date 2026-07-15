@@ -147,7 +147,7 @@ export const Navbar = () => {
 
   const SearchDropdown = () => (
     <div
-      className={`absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-2xl overflow-hidden z-50 transition-all duration-200 ${
+      className={`absolute top-full left-0 right-0 mt-2 bg-card border border-border rounded-xl shadow-2xl overflow-y-auto overflow-x-hidden max-h-[60vh] z-50 transition-all duration-200 ${
         showDropdown && (searchResults.length > 0 || isSearching)
           ? 'opacity-100 translate-y-0'
           : 'opacity-0 -translate-y-2 pointer-events-none'
