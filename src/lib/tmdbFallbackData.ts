@@ -40,6 +40,17 @@ export const FALLBACK_GENRES_TV = [
 
 export const FALLBACK_MOVIES: MovieDetails[] = [
   {
+    id: 512200,
+    title: "The Package",
+    name: "The Package",
+    overview: "When a group of teenagers goes on a spring break camping trip, an unfortunate accident sets off a race to save their friend's most prized possession.",
+    poster_path: "/70mP0nwUmtaL44Y8aoUn6uBjJON.jpg",
+    backdrop_path: "/7W7777777777777777777777777.jpg",
+    vote_average: 5.7,
+    release_date: "2018-08-10",
+    genres: [{ id: 35, name: "Comedy" }]
+  },
+  {
     id: 693134,
     title: "Dune: Part Two",
     overview: "Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family. Facing a choice between the love of his life and the fate of the known universe, he endeavors to prevent a terrible future only he can foresee.",
@@ -162,6 +173,54 @@ export const FALLBACK_MOVIES: MovieDetails[] = [
 ];
 
 export const FALLBACK_TV: MovieDetails[] = [
+  {
+    id: 11846,
+    name: "Legend of the Seeker",
+    title: "Legend of the Seeker",
+    overview: "After the mysterious murder of his father, a son's search for answers begins a momentous fight against tyranny.",
+    poster_path: "/ibclBUwEjsvfi8hpdO2i9jdOMUI.jpg",
+    backdrop_path: "/76v6Sg6v6Sg6v6Sg6v6Sg6v6Sg.jpg", 
+    vote_average: 7.4,
+    first_air_date: "2008-11-01",
+    genres: [{ id: 10765, name: "Sci-Fi & Fantasy" }, { id: 18, name: "Drama" }],
+    seasons: [
+      { id: 1, name: "Season 1", season_number: 1, episode_count: 22 },
+      { id: 2, name: "Season 2", season_number: 2, episode_count: 22 }
+    ]
+  },
+  {
+    id: 78191,
+    name: "You",
+    title: "You",
+    overview: "A dangerously charming, intensely obsessive young man goes to extreme measures to insert himself into the lives of those he is transfixed by.",
+    poster_path: "/oANi0vEE92nuijiZQgPZ88FSxqQ.jpg",
+    backdrop_path: "/76v6Sg6v6Sg6v6Sg6v6Sg6v6Sg.jpg",
+    vote_average: 8.1,
+    first_air_date: "2018-09-09",
+    genres: [{ id: 9648, name: "Mystery" }, { id: 18, name: "Drama" }, { id: 80, name: "Crime" }],
+    seasons: [
+      { id: 1, name: "Season 1", season_number: 1, episode_count: 10 },
+      { id: 2, name: "Season 2", season_number: 2, episode_count: 10 },
+      { id: 3, name: "Season 3", season_number: 3, episode_count: 10 },
+      { id: 4, name: "Season 4", season_number: 4, episode_count: 10 }
+    ]
+  },
+  {
+    id: 1402,
+    name: "The Walking Dead",
+    title: "The Walking Dead",
+    overview: "Sheriff's deputy Rick Grimes awakens from a coma to find a post-apocalyptic world dominated by flesh-eating zombies. He sets out to find his family and encounters many other survivors along the way.",
+    poster_path: "/aN29llVoCFtBTwDZFtqdD9d8dHb.jpg",
+    backdrop_path: "/76v6Sg6v6Sg6v6Sg6v6Sg6v6Sg.jpg",
+    vote_average: 8.1,
+    first_air_date: "2010-10-31",
+    genres: [{ id: 10759, name: "Action & Adventure" }, { id: 18, name: "Drama" }, { id: 10765, name: "Sci-Fi & Fantasy" }],
+    seasons: [
+      { id: 1, name: "Season 1", season_number: 1, episode_count: 6 },
+      { id: 2, name: "Season 2", season_number: 2, episode_count: 13 },
+      { id: 3, name: "Season 3", season_number: 3, episode_count: 16 }
+    ]
+  },
   {
     id: 1396,
     name: "Breaking Bad",
