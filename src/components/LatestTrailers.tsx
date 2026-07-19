@@ -1,7 +1,8 @@
+import ReactPlayer from 'react-player';
 import { useState, useEffect } from 'react';
 import { Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { tmdb } from '@/lib/tmdb';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
 interface TrailerItem {
@@ -151,16 +152,10 @@ export const LatestTrailers = () => {
 
       <Dialog open={!!activeTrailer} onOpenChange={(open) => !open && setActiveTrailer(null)}>
         <DialogContent className="max-w-4xl p-0 bg-black border-border">
+          <DialogTitle className="sr-only">Trailer Video</DialogTitle>
           {activeTrailer && (
             <div className="aspect-video w-full">
-              <iframe
-                src={`https://www.youtube.com/embed/${activeTrailer}?autoplay=1`}
-                title="Trailer"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full"
-                style={{ border: 'none' }}
-              />
+              <ReactPlayer url={`https://www.youtube.com/watch?v=${activeTrailer}`} width="100%" height="100%" controls playing />
             </div>
           )}
         </DialogContent>

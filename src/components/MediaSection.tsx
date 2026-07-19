@@ -1,7 +1,8 @@
+import ReactPlayer from 'react-player';
 import { useEffect, useState } from 'react';
 import { tmdb } from '@/lib/tmdb';
 import { Play, X } from 'lucide-react';
-import { Dialog, DialogContent } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 interface MediaSectionProps {
   mediaType: 'movie' | 'tv';
@@ -139,16 +140,10 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
       {/* Trailer Dialog */}
       <Dialog open={!!activeTrailer} onOpenChange={(open) => !open && setActiveTrailer(null)}>
         <DialogContent className="max-w-4xl p-0 bg-black border-border">
+          <DialogTitle className="sr-only">Trailer Video</DialogTitle>
           {activeTrailer && (
             <div className="aspect-video w-full">
-              <iframe
-                src={`https://www.youtube.com/embed/${activeTrailer}?autoplay=1`}
-                title="Trailer"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full"
-                style={{ border: 'none' }}
-              />
+              <ReactPlayer url={`https://www.youtube.com/watch?v=${activeTrailer}`} width="100%" height="100%" controls playing />
             </div>
           )}
         </DialogContent>
@@ -157,6 +152,7 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
       {/* Poster Dialog */}
       <Dialog open={!!activePoster} onOpenChange={(open) => !open && setActivePoster(null)}>
         <DialogContent className="max-w-2xl p-0 bg-transparent border-0 shadow-none">
+          <DialogTitle className="sr-only">Poster Image</DialogTitle>
           {activePoster && (
             <img
               src={activePoster}
