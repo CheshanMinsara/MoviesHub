@@ -1,4 +1,3 @@
-import ReactPlayer from 'react-player';
 import { useEffect, useState } from 'react';
 import { tmdb } from '@/lib/tmdb';
 import { Play, X } from 'lucide-react';
@@ -143,7 +142,13 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
           <DialogTitle className="sr-only">Trailer Video</DialogTitle>
           {activeTrailer && (
             <div className="aspect-video w-full">
-              <ReactPlayer url={`https://www.youtube.com/watch?v=${activeTrailer}`} width="100%" height="100%" controls playing />
+              <iframe
+                src={`https://www.youtube.com/embed/${activeTrailer}?autoplay=1`}
+                title="Trailer"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
             </div>
           )}
         </DialogContent>
