@@ -143,7 +143,7 @@ export const MediaSection = ({ mediaType, mediaId }: MediaSectionProps) => {
           {activeTrailer && (
             <div className="aspect-video w-full">
               <iframe
-                src={`https://www.youtube.com/embed/${activeTrailer}?autoplay=1`}
+                src={`https://www.youtube-nocookie.com/embed/${activeTrailer}?autoplay=1&origin=${window.location.origin}`}
                 title="Trailer"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                 allowFullScreen
