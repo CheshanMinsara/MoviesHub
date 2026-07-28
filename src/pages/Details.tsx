@@ -137,7 +137,6 @@ const Details = () => {
       try {
         const seasonData = await tmdb.getSeasonDetails(parseInt(id), selectedSeason);
         setEpisodes(seasonData.episodes);
-        setSelectedEpisode(1);
       } catch (error) {
         console.error('Error fetching episodes:', error);
       } finally {
@@ -448,7 +447,7 @@ const Details = () => {
               {/* Episode Picker for TV Shows */}
               {type === 'tv' && seasons.length > 0 && (
                 <>
-                  <Select value={selectedSeason.toString()} onValueChange={(v) => setSelectedSeason(parseInt(v))}>
+                  <Select value={selectedSeason.toString()} onValueChange={(v) => { setSelectedSeason(parseInt(v)); setSelectedEpisode(1); }}>
                     <SelectTrigger className="w-40">
                       <SelectValue placeholder="Season" />
                     </SelectTrigger>

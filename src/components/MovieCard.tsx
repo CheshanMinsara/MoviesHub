@@ -99,7 +99,13 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
           {/* Default label below card */}
           <div className="p-3 bg-card">
             <h3 className="font-semibold text-sm line-clamp-1 mb-1">{title}</h3>
-            <p className="text-xs text-muted-foreground">{year}</p>
+            { (movie as any).lastSeason && (movie as any).lastEpisode ? (
+              <p className="text-xs font-medium text-primary mt-1">
+                S{(movie as any).lastSeason} E{(movie as any).lastEpisode}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">{year}</p>
+            )}
           </div>
         </div>
       </Link>
