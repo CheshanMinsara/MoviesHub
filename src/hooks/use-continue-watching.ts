@@ -47,7 +47,7 @@ export function useContinueWatching() {
     if (stored) {
       try {
         currentItems = JSON.parse(stored);
-      } catch (e) {}
+      } catch (e) { /* ignore */ }
     }
 
     const title = movieData.title || movieData.name || '';
@@ -83,7 +83,7 @@ export function useContinueWatching() {
     if (stored) {
       try {
         currentItems = JSON.parse(stored);
-      } catch (e) {}
+      } catch (e) { /* ignore */ }
     }
 
     currentItems = currentItems.filter((item) => item.id !== id);

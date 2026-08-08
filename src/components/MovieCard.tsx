@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Star, Play, Plus, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Movie, tmdb } from '@/lib/tmdb';
-import { slugify, getQualityTag } from '@/lib/utils';
+import { slugify} from '@/lib/utils';
 import { useMyList } from '@/hooks/use-my-list';
 
 interface MovieCardProps {
@@ -18,8 +18,7 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
   
   const year = releaseDate ? new Date(releaseDate).getFullYear() : 'N/A';
   const slug = slugify(title);
-  const quality = getQualityTag(releaseDate, mediaType);
-  const isPriority = index < 6;
+    const isPriority = index < 6;
   const delay = Math.min(index, 8) * 0.04;
 
   const { isInList, toggle } = useMyList();
@@ -53,13 +52,7 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
               className="w-full h-full object-cover transition-smooth group-hover:scale-[1.08]"
             />
             {/* Quality Badge */}
-            {quality === 'CAM' && (
-              <div className="absolute top-2 left-2 z-10">
-                <span className="px-2 py-1 text-[10px] font-bold rounded shadow-sm bg-destructive/90 text-destructive-foreground">
-                  CAM
-                </span>
-              </div>
-            )}
+            
             {/* Hover overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-smooth" />
             
@@ -99,9 +92,9 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
           {/* Default label below card */}
           <div className="p-3 bg-card">
             <h3 className="font-semibold text-sm line-clamp-1 mb-1">{title}</h3>
-            { (movie as any).lastSeason && (movie as any).lastEpisode ? (
+            { (movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastSeason && (movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastEpisode ? (
               <p className="text-xs font-medium text-primary mt-1">
-                S{(movie as any).lastSeason} E{(movie as any).lastEpisode}
+                S{(movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastSeason} E{(movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastEpisode}
               </p>
             ) : (
               <p className="text-xs text-muted-foreground">{year}</p>

@@ -11,7 +11,7 @@ import { Recommendations } from '@/components/Recommendations';
 import { InArticleAd } from '@/components/AdSense';
 import { MediaSection } from '@/components/MediaSection';
 import { toast } from 'sonner';
-import { slugify, getQualityTag } from '@/lib/utils';
+import { slugify} from '@/lib/utils';
 
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
@@ -259,8 +259,7 @@ const Details = () => {
 
   const title = details.title || details.name;
   const releaseDate = details.release_date || details.first_air_date;
-  const quality = getQualityTag(releaseDate, type as 'movie' | 'tv');
-  const runtime = details.runtime || (details.number_of_episodes ? details.number_of_episodes * 45 : 0);
+    const runtime = details.runtime || (details.number_of_episodes ? details.number_of_episodes * 45 : 0);
 
   const videoUrl = getVideoUrl(type!, id!, id!, selectedServer, selectedSeason, selectedEpisode);
 
@@ -311,11 +310,7 @@ const Details = () => {
                     <span>{new Date(releaseDate).getFullYear()}</span>
                   </div>
                 )}
-                {quality === 'CAM' && (
-                  <div className="px-2 py-0.5 text-xs font-bold rounded bg-destructive/90 text-destructive-foreground">
-                    CAM
-                  </div>
-                )}
+                
                 {runtime > 0 && type === 'movie' && (
                   <div className="flex items-center gap-1">
                     <Clock className="h-4 w-4 text-muted-foreground" />
