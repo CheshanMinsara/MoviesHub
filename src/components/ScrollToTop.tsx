@@ -40,7 +40,7 @@ const ScrollToTop = () => {
   }, [location.pathname, location.key, navType]);
 
   useEffect(() => {
-    let timeoutId: any;
+    let timeoutId: ReturnType<typeof setTimeout>;
     
     const handleScroll = () => {
       // Debounce slightly to avoid excessive sessionStorage writes

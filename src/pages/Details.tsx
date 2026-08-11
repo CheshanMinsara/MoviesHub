@@ -1,3 +1,4 @@
+import { Helmet } from "react-helmet-async";
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
@@ -193,10 +194,8 @@ const Details = () => {
   if (isLoading) {
     return (
     <div className="min-h-screen bg-background pb-20">
-      <Helmet>
-        <title>{title} - MoviesHub</title>
-      </Helmet>
-      <Helmet><title>{title} - MoviesHub</title></Helmet>
+      
+      
         <Navbar />
         <div className="pt-16">
           {/* Skeleton Backdrop */}
@@ -277,6 +276,7 @@ const Details = () => {
 
   return (
     <div className="min-h-screen bg-background animate-fade-in">
+      <Helmet><title>{title} - MoviesHub</title></Helmet>
       <Navbar />
       <div className="pt-16 relative z-0">
         {/* Backdrop */}
