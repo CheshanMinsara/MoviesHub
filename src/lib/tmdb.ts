@@ -41,7 +41,17 @@ export interface Episode {
 
 import { getFallbackData } from './tmdbFallbackData';
 
+const cache = new Map();
 const fetchFromTMDB = async (endpoint: string, params: Record<string, string> = {}) => {
+  const cacheKey = endpoint + '?' + new URLSearchParams(params).toString();
+  if (cache.has(cacheKey)) {
+    const cachedData = cache.get(cacheKey);
+    // Cache for 5 minutes
+    if (Date.now() - cachedData.timestamp < 5 * 60 * 1000) {
+      return cachedData.data;
+    }
+  }
+
   const apiKey = import.meta.env.VITE_TMDB_API_KEY;
   
   // If API Key is empty or matches the known invalid key, avoid making the network call and use high-quality local data directly.

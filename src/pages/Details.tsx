@@ -192,7 +192,11 @@ const Details = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20">
+      <Helmet>
+        <title>{title} - MoviesHub</title>
+      </Helmet>
+      <Helmet><title>{title} - MoviesHub</title></Helmet>
         <Navbar />
         <div className="pt-16">
           {/* Skeleton Backdrop */}

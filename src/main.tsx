@@ -1,3 +1,4 @@
+import { registerSW } from 'virtual:pwa-register';
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";
@@ -14,3 +15,6 @@ setTimeout(() => {
     }
   });
 }, 2500);
+
+
+registerSW({ immediate: true });

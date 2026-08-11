@@ -1,3 +1,5 @@
+import { ErrorBoundary } from "react-error-boundary";
+import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,7 +24,15 @@ import BackToTop from "./components/BackToTop";
 import ScrollProgress from "./components/ScrollProgress";
 const NotFound = React.lazy(() => import("./pages/NotFound"));
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 1000 * 60 * 5, // 5 minutes caching
+      gcTime: 1000 * 60 * 10, // 10 minutes garbage collection
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 const AppContent = () => {
   useEffect(() => {
@@ -124,11 +134,15 @@ const AppContent = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    <HelmetProvider>
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <AppContent />
+      <ErrorBoundary fallback={<div className="p-8 text-center"><h2 className="text-2xl font-bold mb-4">Something went wrong</h2><p className="text-muted-foreground mb-4">The application encountered an unexpected error.</p><button onClick={() => window.location.reload()} className="bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium">Reload Page</button></div>}>
+        <AppContent />
+      </ErrorBoundary>
     </TooltipProvider>
+      </HelmetProvider>
   </QueryClientProvider>
 );
 
