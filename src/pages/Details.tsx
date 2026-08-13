@@ -13,6 +13,7 @@ import { InArticleAd } from '@/components/AdSense';
 import { MediaSection } from '@/components/MediaSection';
 import { toast } from 'sonner';
 import { slugify} from '@/lib/utils';
+import { getAverageColor } from '@/lib/colors';
 
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
@@ -37,9 +38,11 @@ interface WatchHistoryItem extends Movie {
   lastWatched: string;
   lastSeason?: number;
   lastEpisode?: number;
+  runtime?: number;
+  genres?: { id: number; name: string }[];
 }
 
-const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', season?: number, episode?: number) => {
+const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', details?: MovieDetails, season?: number, episode?: number) => {
   const history = localStorage.getItem('watchHistory');
   let watchHistory: WatchHistoryItem[] = history ? JSON.parse(history) : [];
   
@@ -51,6 +54,8 @@ const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', season?: num
     ...movie,
     media_type: mediaType,
     lastWatched: new Date().toISOString(),
+    runtime: details?.runtime,
+    genres: details?.genres,
     ...(mediaType === 'tv' && { lastSeason: season, lastEpisode: episode })
   };
   
@@ -76,6 +81,21 @@ const Details = () => {
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
   const { isWatched, toggleWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
+
+  const [dominantColor, setDominantColor] = useState<string>('transparent');
+
+  useEffect(() => {
+    if (details?.backdrop_path) {
+      const bgUrl = tmdb.getBackdropUrl(details.backdrop_path);
+      getAverageColor(bgUrl).then(color => {
+        if (color) {
+          setDominantColor(`rgb(${color[0]}, ${color[1]}, ${color[2]})`);
+        } else {
+          setDominantColor('transparent');
+        }
+      });
+    }
+  }, [details?.backdrop_path]);
 
   const handleListToggle = () => {
     if (!details || !type) return;
@@ -160,7 +180,7 @@ const Details = () => {
         backdrop_path: details.backdrop_path,
         vote_average: details.vote_average,
       };
-      addToWatchHistory(movie, type as 'movie' | 'tv', type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
+      addToWatchHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
     }
     setShowPlayer(true);
     // Smoothly scroll to the player so the user sees it start
@@ -180,15 +200,13 @@ const Details = () => {
         backdrop_path: details.backdrop_path,
         vote_average: details.vote_average,
       };
-      addToWatchHistory(movie, 'tv', selectedSeason, selectedEpisode);
+      addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
     }
-  }, [selectedSeason, selectedEpisode, showPlayer]);
-
-
+  }, [selectedSeason, selectedEpisode, showPlayer, details, type]);
 
   useEffect(() => {
     if (showPlayer) setPlayerLoading(true);
-  }, [selectedSeason, selectedEpisode]);
+  }, [selectedSeason, selectedEpisode, showPlayer]);
 
 
   if (isLoading) {
@@ -275,7 +293,12 @@ const Details = () => {
     }));
 
   return (
-    <div className="min-h-screen bg-background animate-fade-in">
+    <div 
+      className="min-h-screen bg-background animate-fade-in transition-colors duration-1000"
+      style={{
+        backgroundImage: dominantColor !== 'transparent' ? `radial-gradient(circle at 50% 0%, ${dominantColor.replace('rgb', 'rgba').replace(')', ', 0.15)')} 0%, transparent 60%)` : undefined
+      }}
+    >
       <Helmet><title>{title} - MoviesHub</title></Helmet>
       <Navbar />
       <div className="pt-16 relative z-0">

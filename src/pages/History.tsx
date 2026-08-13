@@ -6,8 +6,9 @@ import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { tmdb } from '@/lib/tmdb';
 import { slugify } from '@/lib/utils';
+import { WatchStats } from '@/components/WatchStats';
 
-interface WatchHistoryItem {
+export interface WatchHistoryItem {
   id: number;
   title?: string;
   name?: string;
@@ -17,6 +18,8 @@ interface WatchHistoryItem {
   lastWatched: string;
   lastSeason?: number;
   lastEpisode?: number;
+  runtime?: number;
+  genres?: { id: number; name: string }[];
 }
 
 const getWatchHistory = (): WatchHistoryItem[] => {
@@ -84,6 +87,10 @@ const WatchHistory = () => {
             </Button>
           )}
         </div>
+        
+        {/* Watch Stats Dashboard */}
+        <WatchStats history={watchHistory} />
+
         {watchHistory.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             {watchHistory.map((item, index) => {
