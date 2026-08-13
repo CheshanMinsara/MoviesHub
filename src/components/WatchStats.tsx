@@ -108,84 +108,88 @@ export const WatchStats = ({ history }: WatchStatsProps) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
       {/* Level Card */}
-      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-glow">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-            <Trophy className="h-4 w-4 text-primary" />
-            Your Buff Level
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center gap-4 mb-4">
-            <div className={`p-3 rounded-full bg-primary/10 ${stats.currentLevel.color}`}>
-              <LevelIcon className="h-8 w-8" />
-            </div>
-            <div>
-              <h3 className="text-2xl font-bold">{stats.currentLevel.name}</h3>
-              <p className="text-xs text-muted-foreground">
-                {stats.totalHours} / {stats.nextLevel?.minHours || '∞'} hours watched
-              </p>
-            </div>
-          </div>
-          {stats.nextLevel && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>Progress to {stats.nextLevel.name}</span>
-                <span>{Math.round(stats.progressToNext)}%</span>
+      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-glow flex flex-col justify-between">
+        <div>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Trophy className="h-4 w-4 text-primary" />
+              Your Buff Level
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-4 mb-4">
+              <div className={`p-3 rounded-full bg-primary/10 ${stats.currentLevel.color}`}>
+                <LevelIcon className="h-8 w-8" />
               </div>
-              <Progress value={stats.progressToNext} className="h-2 bg-secondary" />
+              <div>
+                <h3 className="text-2xl font-bold">{stats.currentLevel.name}</h3>
+                <p className="text-xs text-muted-foreground">
+                  {stats.totalHours} / {stats.nextLevel?.minHours || '∞'} hours watched
+                </p>
+              </div>
             </div>
-          )}
-        </CardContent>
+          </CardContent>
+        </div>
+        {stats.nextLevel && (
+          <div className="px-6 pb-6 pt-0 space-y-1">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Progress to {stats.nextLevel.name}</span>
+              <span>{Math.round(stats.progressToNext)}%</span>
+            </div>
+            <Progress value={stats.progressToNext} className="h-2 bg-secondary" />
+          </div>
+        )}
       </Card>
 
       {/* Watch Time Card */}
-      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-glow">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-            <Clock className="h-4 w-4 text-primary" />
-            Total Watch Time
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="text-3xl font-bold mb-2">
-            {stats.totalHours} <span className="text-lg text-muted-foreground font-normal">hours</span>
-          </div>
-          <div className="flex flex-col gap-1 text-sm text-muted-foreground">
-            <div className="flex justify-between">
-              <span>Movies:</span>
-              <span className="font-medium text-foreground">{Math.floor(stats.movieMinutes / 60)}h</span>
+      <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-glow flex flex-col justify-between">
+        <div>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Clock className="h-4 w-4 text-primary" />
+              Total Watch Time
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-3xl font-bold mb-3">
+              {stats.totalHours} <span className="text-lg text-muted-foreground font-normal">hours</span>
             </div>
-            <div className="flex justify-between">
-              <span>TV Shows:</span>
-              <span className="font-medium text-foreground">{Math.floor(stats.tvMinutes / 60)}h</span>
+            <div className="flex flex-col gap-1.5 text-sm text-muted-foreground">
+              <div className="flex justify-between">
+                <span>Movies:</span>
+                <span className="font-medium text-foreground">{Math.floor(stats.movieMinutes / 60)}h</span>
+              </div>
+              <div className="flex justify-between">
+                <span>TV Shows:</span>
+                <span className="font-medium text-foreground">{Math.floor(stats.tvMinutes / 60)}h</span>
+              </div>
             </div>
-          </div>
-        </CardContent>
+          </CardContent>
+        </div>
       </Card>
 
       {/* Top Genres Card */}
       <Card className="bg-card/50 backdrop-blur-sm border-primary/20 shadow-glow">
-        <CardHeader className="pb-2">
+        <CardHeader className="pb-3">
           <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
             <Film className="h-4 w-4 text-primary" />
             Top Genres
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col justify-center h-[88px] gap-2">
+          <div className="flex flex-col gap-2 pt-1">
             {stats.topGenres[0] === 'Not enough data' ? (
-              <p className="text-muted-foreground text-sm italic">Watch more to unlock top genres!</p>
+              <p className="text-muted-foreground text-sm italic py-4">Watch more to unlock top genres!</p>
             ) : (
               stats.topGenres.map((genre, idx) => (
-                <div key={genre} className="flex items-center gap-3">
-                  <span className="text-xs font-bold text-muted-foreground w-4">{idx + 1}.</span>
-                  <div className="flex-1 bg-secondary/50 rounded-full h-8 flex items-center px-4 relative overflow-hidden">
+                <div key={genre} className="flex items-center gap-2.5">
+                  <span className="text-xs font-semibold text-muted-foreground w-4 text-center">{idx + 1}.</span>
+                  <div className="flex-1 bg-secondary/50 rounded-lg h-7 flex items-center px-3 relative overflow-hidden">
                     <div 
-                      className="absolute left-0 top-0 bottom-0 bg-primary/20" 
+                      className="absolute left-0 top-0 bottom-0 bg-primary/25 rounded-l-lg" 
                       style={{ width: `${100 - (idx * 20)}%` }}
                     />
-                    <span className="relative z-10 text-sm font-medium">{genre}</span>
+                    <span className="relative z-10 text-xs font-medium truncate">{genre}</span>
                   </div>
                 </div>
               ))
