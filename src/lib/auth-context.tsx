@@ -72,32 +72,33 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     try {
-      // First try popup
-      const result = await signInWithPopup(auth, provider);
-      if (result?.user) {
-        setUser(result.user);
-        toast.success(`Signed in as ${result.user.displayName || 'User'}`);
+      // Detect if we are running inside an iframe (like AI Studio preview)
+      const isIframe = window !== window.parent;
+
+      if (isIframe) {
+        // Use popup inside iframes because redirect is often blocked by sandbox constraints
+        const result = await signInWithPopup(auth, provider);
+        if (result?.user) {
+          setUser(result.user);
+          toast.success(`Signed in as ${result.user.displayName || 'User'}`);
+        }
+      } else {
+        // Use redirect in standalone browsers/deployments to avoid Cross-Origin-Opener-Policy (COOP) 
+        // issues that cause popups to instantly close ("popup comes and goes")
+        await signInWithRedirect(auth, provider);
       }
     } catch (error) {
       const authError = error as { code?: string; message?: string };
       const errorCode = authError?.code;
       
-      // If popup was blocked by the browser, fallback to redirect
       if (errorCode === 'auth/popup-blocked') {
-        toast.info('Popup was blocked. Redirecting to Google Sign-In...');
-        try {
-          await signInWithRedirect(auth, provider);
-          return;
-        } catch (redirectError) {
-          console.error('Redirect sign-in error:', redirectError);
-          toast.error('Failed to redirect to sign in');
-        }
+        toast.error('Popup was blocked by your browser. Please allow popups for this site.');
       } else if (errorCode === 'auth/popup-closed-by-user' || errorCode === 'auth/cancelled-popup-request') {
         // User intentionally closed or cancelled
-        // Don't show scary error
       } else if (errorCode === 'auth/unauthorized-domain') {
-        toast.error('This domain is not authorized in Firebase Auth. Please check authorized domains.');
-        console.error('Unauthorized domain in Firebase Auth:', window.location.hostname);
+        const currentDomain = window.location.hostname;
+        toast.error(`Domain (${currentDomain}) is not authorized in Firebase Auth.`);
+        console.error('Unauthorized domain in Firebase Auth:', currentDomain);
       } else {
         console.error("Error signing in:", error);
         toast.error(authError?.message || 'Failed to sign in with Google');
