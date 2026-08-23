@@ -2,10 +2,11 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { doc, getDocs, setDoc, deleteDoc, collection, query, where, serverTimestamp } from 'firebase/firestore';
+import { toast } from 'sonner';
 
 export function useWatchedEpisodes(tvShowId: number | undefined) {
   const [watched, setWatched] = useState<Set<string>>(new Set());
-  const { user } = useAuth();
+  const { user, signIn } = useAuth();
 
   useEffect(() => {
     if (!tvShowId) return;
@@ -46,85 +47,67 @@ export function useWatchedEpisodes(tvShowId: number | undefined) {
 
   const toggleWatched = async (seasonNumber: number, episodeNumber: number) => {
     if (!tvShowId) return;
+    if (!user) {
+      toast.info('Please sign in to track watched episodes.');
+      signIn();
+      return;
+    }
+    
     const episodeKey = `${seasonNumber}-${episodeNumber}`;
     
-    if (user) {
-      const docId = `${tvShowId}_${seasonNumber}_${episodeNumber}`;
-      const docRef = doc(db, `users/${user.uid}/watchedEpisodes`, docId);
-      
-      const newWatched = new Set(watched);
-      if (newWatched.has(episodeKey)) {
-        newWatched.delete(episodeKey);
-        setWatched(newWatched);
-        try {
-          await deleteDoc(docRef);
-        } catch (error) {
-          handleFirestoreError(error, OperationType.DELETE, docRef.path);
-        }
-      } else {
-        newWatched.add(episodeKey);
-        setWatched(newWatched);
-        try {
-          await setDoc(docRef, {
-            showId: tvShowId,
-            seasonNumber,
-            episodeNumber,
-            watchedAt: serverTimestamp(),
-            userId: user.uid
-          });
-        } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, docRef.path);
-        }
+    const docId = `${tvShowId}_${seasonNumber}_${episodeNumber}`;
+    const docRef = doc(db, `users/${user.uid}/watchedEpisodes`, docId);
+    
+    const newWatched = new Set(watched);
+    if (newWatched.has(episodeKey)) {
+      newWatched.delete(episodeKey);
+      setWatched(newWatched);
+      try {
+        await deleteDoc(docRef);
+      } catch (error) {
+        handleFirestoreError(error, OperationType.DELETE, docRef.path);
       }
     } else {
-      const key = `watched_episodes_${tvShowId}`;
-      setWatched((prev) => {
-        const newSet = new Set(prev);
-        if (newSet.has(episodeKey)) {
-          newSet.delete(episodeKey);
-        } else {
-          newSet.add(episodeKey);
-        }
-        localStorage.setItem(key, JSON.stringify(Array.from(newSet)));
-        return newSet;
-      });
+      newWatched.add(episodeKey);
+      setWatched(newWatched);
+      try {
+        await setDoc(docRef, {
+          showId: tvShowId,
+          seasonNumber,
+          episodeNumber,
+          watchedAt: serverTimestamp(),
+          userId: user.uid
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, docRef.path);
+      }
     }
   };
 
   const markWatched = async (seasonNumber: number, episodeNumber: number) => {
     if (!tvShowId) return;
+    if (!user) return; // Silently ignore for automatic marking
+    
     const episodeKey = `${seasonNumber}-${episodeNumber}`;
     
-    if (user) {
-      const docId = `${tvShowId}_${seasonNumber}_${episodeNumber}`;
-      const docRef = doc(db, `users/${user.uid}/watchedEpisodes`, docId);
-      
-      if (!watched.has(episodeKey)) {
-        const newWatched = new Set(watched);
-        newWatched.add(episodeKey);
-        setWatched(newWatched);
-        try {
-          await setDoc(docRef, {
-            showId: tvShowId,
-            seasonNumber,
-            episodeNumber,
-            watchedAt: serverTimestamp(),
-            userId: user.uid
-          });
-        } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, docRef.path);
-        }
+    const docId = `${tvShowId}_${seasonNumber}_${episodeNumber}`;
+    const docRef = doc(db, `users/${user.uid}/watchedEpisodes`, docId);
+    
+    if (!watched.has(episodeKey)) {
+      const newWatched = new Set(watched);
+      newWatched.add(episodeKey);
+      setWatched(newWatched);
+      try {
+        await setDoc(docRef, {
+          showId: tvShowId,
+          seasonNumber,
+          episodeNumber,
+          watchedAt: serverTimestamp(),
+          userId: user.uid
+        });
+      } catch (error) {
+        handleFirestoreError(error, OperationType.CREATE, docRef.path);
       }
-    } else {
-      const key = `watched_episodes_${tvShowId}`;
-      setWatched((prev) => {
-        const newSet = new Set(prev);
-        if (!newSet.has(episodeKey)) {
-          newSet.add(episodeKey);
-          localStorage.setItem(key, JSON.stringify(Array.from(newSet)));
-        }
-        return newSet;
-      });
     }
   };
 

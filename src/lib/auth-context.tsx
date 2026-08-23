@@ -10,6 +10,7 @@ import {
 } from 'firebase/auth';
 import { auth } from './firebase';
 import { toast } from 'sonner';
+import { migrateLocalDataToFirebase } from './migration';
 
 interface AuthContextType {
   user: User | null;
@@ -49,8 +50,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
       });
 
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (isMounted) {
+        if (currentUser) {
+          try {
+            await migrateLocalDataToFirebase(currentUser);
+          } catch (e) {
+            console.error('Migration error:', e);
+          }
+        }
         setUser(currentUser);
         setLoading(false);
       }

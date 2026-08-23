@@ -71,6 +71,8 @@ export function useWatchHistory() {
     season?: number, 
     episode?: number
   ) => {
+    if (!user) return; // Silently ignore for unauthenticated users
+
     const newItem: WatchHistoryItem = {
       ...movie,
       media_type: mediaType,
@@ -85,73 +87,55 @@ export function useWatchHistory() {
       return [newItem, ...filtered].slice(0, 1000);
     });
 
-    if (user) {
-      const docId = `${mediaType}_${movie.id}`;
-      const docRef = doc(db, `users/${user.uid}/watchHistory`, docId);
-      try {
-        await setDoc(docRef, {
-          tmdbId: movie.id,
-          title: movie.title || '',
-          name: movie.name || '',
-          poster_path: movie.poster_path || '',
-          backdrop_path: movie.backdrop_path || '',
-          vote_average: movie.vote_average || 0,
-          media_type: mediaType,
-          lastWatched: serverTimestamp(),
-          lastSeason: season || 0,
-          lastEpisode: episode || 0,
-          runtime: details?.runtime || 0,
-          genres: details?.genres || [],
-          userId: user.uid
-        });
-      } catch (error) {
-        handleFirestoreError(error, OperationType.CREATE, docRef.path);
-      }
-    } else {
-      const stored = localStorage.getItem('watchHistory');
-      let current: WatchHistoryItem[] = stored ? JSON.parse(stored) : [];
-      current = current.filter(m => !(m.id === movie.id && m.media_type === mediaType));
-      current.unshift(newItem);
-      current = current.slice(0, 1000);
-      localStorage.setItem('watchHistory', JSON.stringify(current));
+    const docId = `${mediaType}_${movie.id}`;
+    const docRef = doc(db, `users/${user.uid}/watchHistory`, docId);
+    try {
+      await setDoc(docRef, {
+        tmdbId: movie.id,
+        title: movie.title || '',
+        name: movie.name || '',
+        poster_path: movie.poster_path || '',
+        backdrop_path: movie.backdrop_path || '',
+        vote_average: movie.vote_average || 0,
+        media_type: mediaType,
+        lastWatched: serverTimestamp(),
+        lastSeason: season || 0,
+        lastEpisode: episode || 0,
+        runtime: details?.runtime || 0,
+        genres: details?.genres || [],
+        userId: user.uid
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, docRef.path);
     }
   }, [user]);
 
   const removeItem = useCallback(async (id: number, mediaType: 'movie' | 'tv') => {
+    if (!user) return;
+    
     setHistory(prev => prev.filter(m => !(m.id === id && m.media_type === mediaType)));
-
-    if (user) {
-      const docId = `${mediaType}_${id}`;
-      const docRef = doc(db, `users/${user.uid}/watchHistory`, docId);
-      try {
-        await deleteDoc(docRef);
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, docRef.path);
-      }
-    } else {
-      const stored = localStorage.getItem('watchHistory');
-      if (stored) {
-        const current: WatchHistoryItem[] = JSON.parse(stored);
-        const updated = current.filter(m => !(m.id === id && m.media_type === mediaType));
-        localStorage.setItem('watchHistory', JSON.stringify(updated));
-      }
+    
+    const docId = `${mediaType}_${id}`;
+    const docRef = doc(db, `users/${user.uid}/watchHistory`, docId);
+    try {
+      await deleteDoc(docRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, docRef.path);
     }
   }, [user]);
 
   const clearHistory = useCallback(async () => {
+    if (!user) return;
+    
     setHistory([]);
-    if (user) {
-      // Deleting all docs in a collection should ideally be done in a batch or cloud function.
-      // Doing a simple loop here.
-      try {
-        const q = query(collection(db, `users/${user.uid}/watchHistory`));
-        const snapshot = await getDocs(q);
-        snapshot.forEach(d => deleteDoc(d.ref));
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, `users/${user.uid}/watchHistory`);
-      }
-    } else {
-      localStorage.removeItem('watchHistory');
+    // Deleting all docs in a collection should ideally be done in a batch or cloud function.
+    // Doing a simple loop here.
+    try {
+      const q = query(collection(db, `users/${user.uid}/watchHistory`));
+      const snapshot = await getDocs(q);
+      snapshot.forEach(d => deleteDoc(d.ref));
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, `users/${user.uid}/watchHistory`);
     }
   }, [user]);
 

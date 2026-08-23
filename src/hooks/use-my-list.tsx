@@ -3,6 +3,7 @@ import { Movie } from '@/lib/tmdb';
 import { useAuth } from '@/lib/auth-context';
 import { db, handleFirestoreError, OperationType } from '@/lib/firebase';
 import { doc, getDocs, setDoc, deleteDoc, collection, query, serverTimestamp } from 'firebase/firestore';
+import { toast } from 'sonner';
 
 const KEY = 'movieshub_my_list_v1';
 
@@ -39,7 +40,7 @@ const write = (items: MyListItem[]) => {
 
 export const useMyList = () => {
   const [items, setItems] = useState<MyListItem[]>(() => read());
-  const { user } = useAuth();
+  const { user, signIn } = useAuth();
 
   useEffect(() => {
     if (user) {
@@ -86,78 +87,74 @@ export const useMyList = () => {
   );
 
   const add = useCallback(async (movie: Movie, mediaType: 'movie' | 'tv') => {
+    if (!user) {
+      toast.info('Please sign in to save movies to your list.');
+      signIn();
+      return;
+    }
+    
     const title = movie.title || movie.name || 'Untitled';
     
-    if (user) {
-      const docId = `${mediaType}_${movie.id}`;
-      const docRef = doc(db, `users/${user.uid}/myList`, docId);
-      
-      const newItem: MyListItem = {
-        id: movie.id,
-        media_type: mediaType,
+    const docId = `${mediaType}_${movie.id}`;
+    const docRef = doc(db, `users/${user.uid}/myList`, docId);
+    
+    const newItem: MyListItem = {
+      id: movie.id,
+      media_type: mediaType,
+      title,
+      poster_path: movie.poster_path,
+      backdrop_path: movie.backdrop_path,
+      vote_average: movie.vote_average,
+      release_date: movie.release_date,
+      first_air_date: movie.first_air_date,
+      added_at: Date.now(),
+    };
+    
+    setItems(prev => [newItem, ...prev.filter(i => !(i.id === movie.id && i.media_type === mediaType))]);
+    
+    try {
+      await setDoc(docRef, {
+        tmdbId: movie.id,
         title,
-        poster_path: movie.poster_path,
-        backdrop_path: movie.backdrop_path,
-        vote_average: movie.vote_average,
-        release_date: movie.release_date,
-        first_air_date: movie.first_air_date,
-        added_at: Date.now(),
-      };
-      
-      setItems(prev => [newItem, ...prev.filter(i => !(i.id === movie.id && i.media_type === mediaType))]);
-      
-      try {
-        await setDoc(docRef, {
-          tmdbId: movie.id,
-          title,
-          name: title,
-          poster_path: movie.poster_path || '',
-          backdrop_path: movie.backdrop_path || '',
-          vote_average: movie.vote_average || 0,
-          media_type: mediaType,
-          addedAt: serverTimestamp(),
-          userId: user.uid
-        });
-      } catch (error) {
-        handleFirestoreError(error, OperationType.CREATE, docRef.path);
-      }
-    } else {
-      const current = read();
-      if (current.some((i) => i.id === movie.id && i.media_type === mediaType)) return;
-      const item: MyListItem = {
-        id: movie.id,
+        name: title,
+        poster_path: movie.poster_path || '',
+        backdrop_path: movie.backdrop_path || '',
+        vote_average: movie.vote_average || 0,
         media_type: mediaType,
-        title,
-        poster_path: movie.poster_path,
-        backdrop_path: movie.backdrop_path,
-        vote_average: movie.vote_average,
-        release_date: movie.release_date,
-        first_air_date: movie.first_air_date,
-        added_at: Date.now(),
-      };
-      write([item, ...current]);
+        addedAt: serverTimestamp(),
+        userId: user.uid
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, docRef.path);
     }
   }, [user]);
 
   const remove = useCallback(async (id: number, mediaType: 'movie' | 'tv') => {
-    if (user) {
-      const docId = `${mediaType}_${id}`;
-      const docRef = doc(db, `users/${user.uid}/myList`, docId);
-      
-      setItems(prev => prev.filter(i => !(i.id === id && i.media_type === mediaType)));
-      
-      try {
-        await deleteDoc(docRef);
-      } catch (error) {
-        handleFirestoreError(error, OperationType.DELETE, docRef.path);
-      }
-    } else {
-      write(read().filter((i) => !(i.id === id && i.media_type === mediaType)));
+    if (!user) {
+      toast.info('Please sign in to manage your list.');
+      signIn();
+      return;
+    }
+    
+    const docId = `${mediaType}_${id}`;
+    const docRef = doc(db, `users/${user.uid}/myList`, docId);
+    
+    setItems(prev => prev.filter(i => !(i.id === id && i.media_type === mediaType)));
+    
+    try {
+      await deleteDoc(docRef);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.DELETE, docRef.path);
     }
   }, [user]);
 
   const toggle = useCallback(
     (movie: Movie, mediaType: 'movie' | 'tv') => {
+      if (!user) {
+        toast.info('Please sign in to save movies to your list.');
+        signIn();
+        return false;
+      }
       const exists = items.some((i) => i.id === movie.id && i.media_type === mediaType);
       if (exists) {
         remove(movie.id, mediaType);
@@ -166,7 +163,7 @@ export const useMyList = () => {
       add(movie, mediaType);
       return true;
     },
-    [add, remove, items],
+    [add, remove, items, user],
   );
 
   return { items, isInList, add, remove, toggle };
