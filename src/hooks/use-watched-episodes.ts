@@ -39,9 +39,24 @@ export function useWatchedEpisodes(tvShowId: number | undefined) {
     });
   };
 
+  const markWatched = (seasonNumber: number, episodeNumber: number) => {
+    if (!tvShowId) return;
+    const key = `watched_episodes_${tvShowId}`;
+    const episodeKey = `${seasonNumber}-${episodeNumber}`;
+    
+    setWatched((prev) => {
+      const newSet = new Set(prev);
+      if (!newSet.has(episodeKey)) {
+        newSet.add(episodeKey);
+        localStorage.setItem(key, JSON.stringify(Array.from(newSet)));
+      }
+      return newSet;
+    });
+  };
+
   const isWatched = (seasonNumber: number, episodeNumber: number) => {
     return watched.has(`${seasonNumber}-${episodeNumber}`);
   };
 
-  return { isWatched, toggleWatched };
+  return { isWatched, toggleWatched, markWatched };
 }

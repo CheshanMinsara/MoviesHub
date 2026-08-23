@@ -22,8 +22,8 @@ const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s
       : `https://player.videasy.net/tv/${tmdbId}/${s}/${e}`;
   }
   return type === 'movie' 
-    ? `https://vidfast.pro/movie/${tmdbId}` 
-    : `https://vidfast.pro/tv/${tmdbId}/${s}/${e}`;
+    ? `https://vidsrc.in/embed/movie/${tmdbId}` 
+    : `https://vidsrc.in/embed/tv/${tmdbId}/${s}/${e}`;
 };
 
 export interface CastMember {
@@ -60,7 +60,7 @@ const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', details?: Mo
   };
   
   watchHistory.unshift(historyItem);
-  watchHistory = watchHistory.slice(0, 50);
+  watchHistory = watchHistory.slice(0, 1000);
   localStorage.setItem('watchHistory', JSON.stringify(watchHistory));
 };
 
@@ -80,7 +80,7 @@ const Details = () => {
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
-  const { isWatched, toggleWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
+  const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
 
   const [dominantColor, setDominantColor] = useState<string>('transparent');
 
@@ -181,6 +181,9 @@ const Details = () => {
         vote_average: details.vote_average,
       };
       addToWatchHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
+      if (type === 'tv') {
+        markWatched(selectedSeason, selectedEpisode);
+      }
     }
     setShowPlayer(true);
     // Smoothly scroll to the player so the user sees it start
@@ -201,6 +204,7 @@ const Details = () => {
         vote_average: details.vote_average,
       };
       addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
+      markWatched(selectedSeason, selectedEpisode);
     }
   }, [selectedSeason, selectedEpisode, showPlayer, details, type]);
 

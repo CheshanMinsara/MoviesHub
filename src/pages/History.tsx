@@ -93,7 +93,7 @@ const WatchHistory = () => {
 
         {watchHistory.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {watchHistory.map((item, index) => {
+            {watchHistory.slice(0, 50).map((item, index) => {
               const title = item.title || item.name || 'Unknown';
               const slug = slugify(title);
               const mediaType = item.media_type || 'movie';
