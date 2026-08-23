@@ -31,7 +31,7 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
-  const { user, signIn, logOut } = useAuth();
+  const { user, isSigningIn, signIn, logOut } = useAuth();
 
   // Banner offset
   useEffect(() => {
@@ -318,9 +318,13 @@ export const Navbar = () => {
                 )}
               </button>
             ) : (
-              <Button onClick={signIn} variant="ghost" size="sm" className="hidden md:flex gap-2">
-                <LogIn className="h-4 w-4" />
-                <span>Sign In</span>
+              <Button onClick={signIn} disabled={isSigningIn} variant="ghost" size="sm" className="hidden md:flex gap-2">
+                {isSigningIn ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                ) : (
+                  <LogIn className="h-4 w-4" />
+                )}
+                <span>{isSigningIn ? 'Signing In...' : 'Sign In'}</span>
               </Button>
             )}
 
@@ -454,9 +458,13 @@ export const Navbar = () => {
                   </Button>
                 </div>
               ) : (
-                <Button onClick={signIn} className="w-full gap-2">
-                  <LogIn className="h-4 w-4" />
-                  <span>Sign In</span>
+                <Button onClick={signIn} disabled={isSigningIn} className="w-full gap-2">
+                  {isSigningIn ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-primary-foreground" />
+                  ) : (
+                    <LogIn className="h-4 w-4" />
+                  )}
+                  <span>{isSigningIn ? 'Signing In...' : 'Sign In'}</span>
                 </Button>
               )}
             </div>
