@@ -1,13 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
-import { Trash2, Play, Star, Loader2 } from 'lucide-react';
+import { Trash2, Play, Star, Loader2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { tmdb } from '@/lib/tmdb';
 import { slugify } from '@/lib/utils';
 import { WatchStats } from '@/components/WatchStats';
 import { useWatchHistory } from '@/hooks/use-watch-history';
+import { useAuth } from '@/lib/auth-context';
 
 const formatTimeAgo = (dateString: string) => {
   const date = new Date(dateString);
@@ -26,6 +27,7 @@ const formatTimeAgo = (dateString: string) => {
 
 const WatchHistory = () => {
   const { history: watchHistory, loading, removeItem, clearHistory: clearHistoryHook } = useWatchHistory();
+  const { user, signIn, isSigningIn } = useAuth();
 
   const handleClearHistory = () => {
     clearHistoryHook();
@@ -52,9 +54,21 @@ const WatchHistory = () => {
         </div>
         
         {/* Watch Stats Dashboard */}
-        <WatchStats history={watchHistory} />
+        {user && watchHistory.length > 0 && <WatchStats history={watchHistory} />}
 
-        {loading ? (
+        {!user ? (
+          <div className="text-center py-20 border border-dashed border-border rounded-2xl">
+            <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h2 className="text-xl font-bold mb-2">Sign in to save history</h2>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              You need to be signed in to automatically track and sync your watch history across devices.
+            </p>
+            <Button onClick={signIn} disabled={isSigningIn} className="gradient-brand text-white border-0 gap-2">
+              {isSigningIn ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {isSigningIn ? 'Signing In...' : 'Sign In'}
+            </Button>
+          </div>
+        ) : loading ? (
           <div className="flex justify-center items-center py-20">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
           </div>
