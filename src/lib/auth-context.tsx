@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { User, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut } from 'firebase/auth';
+import { User, onAuthStateChanged, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { auth, handleFirestoreError, OperationType } from './firebase';
 
 interface AuthContextType {
@@ -21,22 +21,36 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
-      setLoading(false);
+    let isMounted = true;
+
+    // Handle redirect result for browsers where popups are blocked or fail
+    getRedirectResult(auth).then((result) => {
+      if (result && isMounted) {
+        setUser(result.user);
+      }
+    }).catch((error) => {
+      console.error("Error during redirect sign in:", error);
     });
 
-    return () => unsubscribe();
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      if (isMounted) {
+        setUser(currentUser);
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+      unsubscribe();
+    };
   }, []);
 
   const signIn = async () => {
     try {
       const provider = new GoogleAuthProvider();
-      await signInWithPopup(auth, provider);
-    } catch (error: any) {
-      if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
-        return;
-      }
+      // Using redirect instead of popup to avoid "popup comes and goes" issues in standalone browsers
+      await signInWithRedirect(auth, provider);
+    } catch (error) {
       console.error("Error signing in", error);
     }
   };
