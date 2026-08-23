@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Menu, X, Loader2, User, Bookmark } from 'lucide-react';
+import { Search, Menu, X, Loader2, User, Bookmark, LogIn, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { tmdb } from '@/lib/tmdb';
 import { slugify } from '@/lib/utils';
+import { useAuth } from '@/lib/auth-context';
 
 interface SearchResult {
   id: number;
@@ -30,6 +31,7 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
+  const { user, signIn, logOut } = useAuth();
 
   // Banner offset
   useEffect(() => {
@@ -306,10 +308,21 @@ export const Navbar = () => {
               <Bookmark className="h-5 w-5" />
             </Link>
 
-            {/* Avatar */}
-            <div className="hidden md:flex h-9 w-9 rounded-full gradient-brand items-center justify-center text-white shadow-glow">
-              <User className="h-4 w-4" />
-            </div>
+            {/* Avatar / Auth */}
+            {user ? (
+              <button onClick={logOut} title="Sign Out" className="hidden md:flex h-9 w-9 rounded-full overflow-hidden items-center justify-center bg-secondary hover:ring-2 hover:ring-primary/50 transition-all">
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt={user.displayName || "User"} className="h-full w-full object-cover" />
+                ) : (
+                  <User className="h-4 w-4 text-white" />
+                )}
+              </button>
+            ) : (
+              <Button onClick={signIn} variant="ghost" size="sm" className="hidden md:flex gap-2">
+                <LogIn className="h-4 w-4" />
+                <span>Sign In</span>
+              </Button>
+            )}
 
             {/* Mobile hamburger */}
             <Button
@@ -422,6 +435,31 @@ export const Navbar = () => {
             >
               Contact
             </Link>
+            
+            <div className="mt-4 pt-4 border-t border-border px-2">
+              {user ? (
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    {user.photoURL ? (
+                      <img src={user.photoURL} alt={user.displayName || "User"} className="h-10 w-10 rounded-full object-cover" />
+                    ) : (
+                      <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center">
+                        <User className="h-5 w-5 text-white" />
+                      </div>
+                    )}
+                    <span className="font-medium text-sm truncate max-w-[120px]">{user.displayName}</span>
+                  </div>
+                  <Button onClick={logOut} variant="ghost" size="icon">
+                    <LogOut className="h-5 w-5" />
+                  </Button>
+                </div>
+              ) : (
+                <Button onClick={signIn} className="w-full gap-2">
+                  <LogIn className="h-4 w-4" />
+                  <span>Sign In</span>
+                </Button>
+              )}
+            </div>
           </nav>
         </aside>
       </div>

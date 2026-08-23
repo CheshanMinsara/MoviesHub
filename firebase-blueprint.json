@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user of the application.",
+      "type": "object",
+      "properties": {
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "WatchHistoryItem": {
+      "title": "WatchHistoryItem",
+      "description": "An item in the user's watch history.",
+      "type": "object",
+      "properties": {
+        "tmdbId": { "type": "number" },
+        "title": { "type": "string", "maxLength": 500 },
+        "name": { "type": "string", "maxLength": 500 },
+        "poster_path": { "type": "string", "maxLength": 2000 },
+        "backdrop_path": { "type": "string", "maxLength": 2000 },
+        "vote_average": { "type": "number" },
+        "media_type": { "type": "string", "enum": ["movie", "tv"] },
+        "lastWatched": { "type": "string", "format": "date-time" },
+        "lastSeason": { "type": "number" },
+        "lastEpisode": { "type": "number" },
+        "runtime": { "type": "number" },
+        "genres": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": { "type": "number" },
+              "name": { "type": "string" }
+            }
+          }
+        },
+        "userId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["tmdbId", "media_type", "lastWatched", "userId"]
+    },
+    "MyListItem": {
+      "title": "MyListItem",
+      "description": "An item in the user's watch list.",
+      "type": "object",
+      "properties": {
+        "tmdbId": { "type": "number" },
+        "title": { "type": "string", "maxLength": 500 },
+        "name": { "type": "string", "maxLength": 500 },
+        "poster_path": { "type": "string", "maxLength": 2000 },
+        "backdrop_path": { "type": "string", "maxLength": 2000 },
+        "vote_average": { "type": "number" },
+        "media_type": { "type": "string", "enum": ["movie", "tv"] },
+        "addedAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["tmdbId", "media_type", "addedAt", "userId"]
+    },
+    "WatchedEpisode": {
+      "title": "WatchedEpisode",
+      "description": "A specific TV episode that the user has watched.",
+      "type": "object",
+      "properties": {
+        "showId": { "type": "number" },
+        "seasonNumber": { "type": "number" },
+        "episodeNumber": { "type": "number" },
+        "watchedAt": { "type": "string", "format": "date-time" },
+        "userId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["showId", "seasonNumber", "episodeNumber", "watchedAt", "userId"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profiles."
+    },
+    "users/{userId}/watchHistory/{historyId}": {
+      "schema": { "$ref": "#/entities/WatchHistoryItem" },
+      "description": "Watch history for a user."
+    },
+    "users/{userId}/myList/{listItemId}": {
+      "schema": { "$ref": "#/entities/MyListItem" },
+      "description": "Watch list for a user."
+    },
+    "users/{userId}/watchedEpisodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/WatchedEpisode" },
+      "description": "Tracked watched episodes for a user."
+    }
+  }
+}

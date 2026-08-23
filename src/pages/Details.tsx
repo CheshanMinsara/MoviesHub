@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Star, Calendar, Clock, ArrowLeft, Play, Info, Plus, Check, CheckCircle2, Circle } from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
+import { useWatchHistory } from '@/hooks/use-watch-history';
 import { useWatchedEpisodes } from '@/hooks/use-watched-episodes';
 import { Recommendations } from '@/components/Recommendations';
 import { InArticleAd } from '@/components/AdSense';
@@ -42,28 +43,6 @@ interface WatchHistoryItem extends Movie {
   genres?: { id: number; name: string }[];
 }
 
-const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', details?: MovieDetails, season?: number, episode?: number) => {
-  const history = localStorage.getItem('watchHistory');
-  let watchHistory: WatchHistoryItem[] = history ? JSON.parse(history) : [];
-  
-  // Remove existing entry for this item
-  watchHistory = watchHistory.filter((m) => !(m.id === movie.id && m.media_type === mediaType));
-  
-  // Add new entry at the beginning
-  const historyItem: WatchHistoryItem = {
-    ...movie,
-    media_type: mediaType,
-    lastWatched: new Date().toISOString(),
-    runtime: details?.runtime,
-    genres: details?.genres,
-    ...(mediaType === 'tv' && { lastSeason: season, lastEpisode: episode })
-  };
-  
-  watchHistory.unshift(historyItem);
-  watchHistory = watchHistory.slice(0, 1000);
-  localStorage.setItem('watchHistory', JSON.stringify(watchHistory));
-};
-
 const Details = () => {
   const { type, id, slug } = useParams<{ type: 'movie' | 'tv'; id: string; slug: string }>();
   const navigate = useNavigate();
@@ -79,6 +58,7 @@ const Details = () => {
   const [selectedServer, setSelectedServer] = useState(1);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
+  const { addToHistory } = useWatchHistory();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
   const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
 
@@ -180,7 +160,7 @@ const Details = () => {
         backdrop_path: details.backdrop_path,
         vote_average: details.vote_average,
       };
-      addToWatchHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
+      addToHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
       if (type === 'tv') {
         markWatched(selectedSeason, selectedEpisode);
       }
@@ -203,7 +183,7 @@ const Details = () => {
         backdrop_path: details.backdrop_path,
         vote_average: details.vote_average,
       };
-      addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
+      addToHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
       markWatched(selectedSeason, selectedEpisode);
     }
   }, [selectedSeason, selectedEpisode, showPlayer, details, type]);

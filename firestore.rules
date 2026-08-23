@@ -1,0 +1,80 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+    function isSignedIn() { return request.auth != null; }
+    
+    function isValidWatchHistoryItem(data) {
+      return data.keys().hasAll(['tmdbId', 'media_type', 'lastWatched', 'userId']) &&
+             data.tmdbId is number &&
+             data.media_type is string && (data.media_type == 'movie' || data.media_type == 'tv') &&
+             data.lastWatched is timestamp &&
+             data.userId == request.auth.uid &&
+             (data.get('title', '') is string) && (data.get('title', '').size() <= 500) &&
+             (data.get('name', '') is string) && (data.get('name', '').size() <= 500) &&
+             (data.get('poster_path', '') is string) && (data.get('poster_path', '').size() <= 2000) &&
+             (data.get('backdrop_path', '') is string) && (data.get('backdrop_path', '').size() <= 2000) &&
+             (data.get('vote_average', 0) is number) &&
+             (data.get('lastSeason', 0) is number) &&
+             (data.get('lastEpisode', 0) is number) &&
+             (data.get('runtime', 0) is number) &&
+             (data.get('genres', []) is list) && data.get('genres', []).size() <= 20;
+    }
+
+    function isValidMyListItem(data) {
+      return data.keys().hasAll(['tmdbId', 'media_type', 'addedAt', 'userId']) &&
+             data.tmdbId is number &&
+             data.media_type is string && (data.media_type == 'movie' || data.media_type == 'tv') &&
+             data.addedAt is timestamp &&
+             data.userId == request.auth.uid &&
+             (data.get('title', '') is string) && (data.get('title', '').size() <= 500) &&
+             (data.get('name', '') is string) && (data.get('name', '').size() <= 500) &&
+             (data.get('poster_path', '') is string) && (data.get('poster_path', '').size() <= 2000) &&
+             (data.get('backdrop_path', '') is string) && (data.get('backdrop_path', '').size() <= 2000) &&
+             (data.get('vote_average', 0) is number);
+    }
+    
+    function isValidWatchedEpisode(data) {
+      return data.keys().hasAll(['showId', 'seasonNumber', 'episodeNumber', 'watchedAt', 'userId']) &&
+             data.showId is number &&
+             data.seasonNumber is number &&
+             data.episodeNumber is number &&
+             data.watchedAt is timestamp &&
+             data.userId == request.auth.uid;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId;
+      
+      match /watchHistory/{historyId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(historyId) && isValidWatchHistoryItem(incoming());
+        allow update: if isSignedIn() && request.auth.uid == userId && isValidId(historyId) && isValidWatchHistoryItem(incoming()) && incoming().userId == existing().userId;
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+      
+      match /myList/{listItemId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(listItemId) && isValidMyListItem(incoming());
+        allow update: if isSignedIn() && request.auth.uid == userId && isValidId(listItemId) && isValidMyListItem(incoming()) && incoming().userId == existing().userId;
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+      
+      match /watchedEpisodes/{episodeId} {
+        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isSignedIn() && request.auth.uid == userId && isValidId(episodeId) && isValidWatchedEpisode(incoming());
+        allow update: if isSignedIn() && request.auth.uid == userId && isValidId(episodeId) && isValidWatchedEpisode(incoming()) && incoming().userId == existing().userId;
+        allow delete: if isSignedIn() && request.auth.uid == userId;
+      }
+    }
+  }
+}
