@@ -72,20 +72,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     try {
-      // Detect if we are running inside an iframe (like AI Studio preview)
-      const isIframe = window !== window.parent;
-
-      if (isIframe) {
-        // Use popup inside iframes because redirect is often blocked by sandbox constraints
-        const result = await signInWithPopup(auth, provider);
-        if (result?.user) {
-          setUser(result.user);
-          toast.success(`Signed in as ${result.user.displayName || 'User'}`);
-        }
-      } else {
-        // Use redirect in standalone browsers/deployments to avoid Cross-Origin-Opener-Policy (COOP) 
-        // issues that cause popups to instantly close ("popup comes and goes")
-        await signInWithRedirect(auth, provider);
+      // Use popup for all environments now that we have double-click protection
+      // This prevents the cross-origin state loss issues caused by signInWithRedirect on Netlify
+      const result = await signInWithPopup(auth, provider);
+      if (result?.user) {
+        setUser(result.user);
+        toast.success(`Signed in as ${result.user.displayName || 'User'}`);
       }
     } catch (error) {
       const authError = error as { code?: string; message?: string };
