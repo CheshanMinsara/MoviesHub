@@ -1,41 +1,14 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/Navbar';
 import { Button } from '@/components/ui/button';
-import { Trash2, Play, Star } from 'lucide-react';
+import { Trash2, Play, Star, Loader2, History } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { tmdb } from '@/lib/tmdb';
 import { slugify } from '@/lib/utils';
 import { WatchStats } from '@/components/WatchStats';
-
-export interface WatchHistoryItem {
-  id: number;
-  title?: string;
-  name?: string;
-  poster_path: string | null;
-  vote_average: number;
-  media_type: 'movie' | 'tv';
-  lastWatched: string;
-  lastSeason?: number;
-  lastEpisode?: number;
-  runtime?: number;
-  genres?: { id: number; name: string }[];
-}
-
-const getWatchHistory = (): WatchHistoryItem[] => {
-  const history = localStorage.getItem('watchHistory');
-  if (!history) return [];
-  const items: WatchHistoryItem[] = JSON.parse(history);
-  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-  const filtered = items.filter(item => {
-    if (!item.lastWatched) return true;
-    return new Date(item.lastWatched).getTime() > thirtyDaysAgo;
-  });
-  if (filtered.length !== items.length) {
-    localStorage.setItem('watchHistory', JSON.stringify(filtered));
-  }
-  return filtered;
-};
+import { useWatchHistory } from '@/hooks/use-watch-history';
+import { useAuth } from '@/lib/auth-context';
 
 const formatTimeAgo = (dateString: string) => {
   const date = new Date(dateString);
@@ -53,24 +26,16 @@ const formatTimeAgo = (dateString: string) => {
 };
 
 const WatchHistory = () => {
-  const [watchHistory, setWatchHistory] = useState<WatchHistoryItem[]>([]);
+  const { history: watchHistory, loading, removeItem, clearHistory: clearHistoryHook } = useWatchHistory();
+  const { user, signIn, isSigningIn } = useAuth();
 
-  useEffect(() => {
-    setWatchHistory(getWatchHistory());
-  }, []);
-
-  const clearHistory = () => {
-    localStorage.removeItem('watchHistory');
-    setWatchHistory([]);
+  const handleClearHistory = () => {
+    clearHistoryHook();
     toast.success('Watch history cleared');
   };
 
-  const removeItem = (id: number, mediaType: string) => {
-    const updated = watchHistory.filter(
-      (item) => !(item.id === id && item.media_type === mediaType)
-    );
-    localStorage.setItem('watchHistory', JSON.stringify(updated));
-    setWatchHistory(updated);
+  const handleRemoveItem = (id: number, mediaType: 'movie' | 'tv') => {
+    removeItem(id, mediaType);
     toast.success('Removed from history');
   };
 
@@ -81,7 +46,7 @@ const WatchHistory = () => {
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-gradient">Watch History</h1>
           {watchHistory.length > 0 && (
-            <Button variant="destructive" size="sm" onClick={clearHistory} className="gap-2">
+            <Button variant="destructive" size="sm" onClick={handleClearHistory} className="gap-2">
               <Trash2 className="h-4 w-4" />
               Clear History
             </Button>
@@ -89,9 +54,25 @@ const WatchHistory = () => {
         </div>
         
         {/* Watch Stats Dashboard */}
-        <WatchStats history={watchHistory} />
+        {user && watchHistory.length > 0 && <WatchStats history={watchHistory} />}
 
-        {watchHistory.length > 0 ? (
+        {!user ? (
+          <div className="text-center py-20 border border-dashed border-border rounded-2xl">
+            <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <h2 className="text-xl font-bold mb-2">Sign in to save history</h2>
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              You need to be signed in to automatically track and sync your watch history across devices.
+            </p>
+            <Button onClick={signIn} disabled={isSigningIn} className="gradient-brand text-white border-0 gap-2">
+              {isSigningIn ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {isSigningIn ? 'Signing In...' : 'Sign In'}
+            </Button>
+          </div>
+        ) : loading ? (
+          <div className="flex justify-center items-center py-20">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        ) : watchHistory.length > 0 ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
             {watchHistory.slice(0, 50).map((item, index) => {
               const title = item.title || item.name || 'Unknown';
@@ -148,7 +129,7 @@ const WatchHistory = () => {
                         <button
                           onClick={(e) => {
                             e.preventDefault();
-                            removeItem(item.id, mediaType);
+                            handleRemoveItem(item.id, mediaType);
                           }}
                           className="text-muted-foreground hover:text-destructive transition-colors p-1"
                           title="Remove from history"

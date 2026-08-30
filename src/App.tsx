@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import React, { Suspense, useEffect } from "react";
+import { AuthProvider } from "@/lib/auth-context";
 
 import Index from "./pages/Index";
 import Movies from "./pages/Movies";
@@ -133,17 +134,19 @@ const AppContent = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <HelmetProvider>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <ErrorBoundary fallback={<div className="p-8 text-center"><h2 className="text-2xl font-bold mb-4">Something went wrong</h2><p className="text-muted-foreground mb-4">The application encountered an unexpected error.</p><button onClick={() => window.location.reload()} className="bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium">Reload Page</button></div>}>
-        <AppContent />
-      </ErrorBoundary>
-    </TooltipProvider>
-      </HelmetProvider>
-  </QueryClientProvider>
+  <AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <HelmetProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <ErrorBoundary fallback={<div className="p-8 text-center"><h2 className="text-2xl font-bold mb-4">Something went wrong</h2><p className="text-muted-foreground mb-4">The application encountered an unexpected error.</p><button onClick={() => window.location.reload()} className="bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium">Reload Page</button></div>}>
+          <AppContent />
+        </ErrorBoundary>
+      </TooltipProvider>
+        </HelmetProvider>
+    </QueryClientProvider>
+  </AuthProvider>
 );
 
 export default App;
