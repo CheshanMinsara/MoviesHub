@@ -14,6 +14,7 @@ import { MediaSection } from '@/components/MediaSection';
 import { toast } from 'sonner';
 import { slugify} from '@/lib/utils';
 import { getAverageColor } from '@/lib/colors';
+import ReactPlayer from 'react-player';
 
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
@@ -78,6 +79,7 @@ const Details = () => {
   const [playerLoading, setPlayerLoading] = useState(true);
   const [selectedServer, setSelectedServer] = useState(1);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
+  const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
@@ -313,28 +315,35 @@ const Details = () => {
       <div className="pt-16 relative z-0">
         {/* Backdrop */}
         <div className="relative h-[70vh] w-full overflow-hidden bg-black">
-          {trailerKey ? (
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[125vh] aspect-video pointer-events-none">
+          {/* Always show backdrop image initially, fade it out when trailer plays */}
+          <img
+            src={tmdb.getBackdropUrl(details.backdrop_path)}
+            alt={title}
+            className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-1000 ${isTrailerPlaying ? 'opacity-0' : 'opacity-100'}`}
+            loading="eager"
+            fetchpriority="high"
+            referrerPolicy="no-referrer"
+          />
+
+          {trailerKey && (
+            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[130vh] aspect-video pointer-events-none transition-opacity duration-1000 ${isTrailerPlaying ? 'opacity-100' : 'opacity-0'}`}>
               <iframe
                 src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey}&modestbranding=1&rel=0&showinfo=0&disablekb=1&iv_load_policy=3`}
-                className="w-full h-full pointer-events-none"
+                className="w-full h-full pointer-events-none scale-[1.35]"
                 allow="autoplay; encrypted-media"
                 title="Trailer"
                 tabIndex={-1}
+                onLoad={() => {
+                  // Give YouTube time to buffer and start playing before fading out the poster
+                  setTimeout(() => {
+                    setIsTrailerPlaying(true);
+                  }, 2500);
+                }}
               />
             </div>
-          ) : (
-            <img
-              src={tmdb.getBackdropUrl(details.backdrop_path)}
-              alt={title}
-              className="w-full h-full object-cover object-top"
-              loading="eager"
-              fetchpriority="high"
-              referrerPolicy="no-referrer"
-            />
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/40 to-transparent w-full md:w-3/4" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
 
           <div className="absolute bottom-0 left-0 right-0 container mx-auto px-4 pb-8">
             <Link to={type === 'movie' ? '/movies' : '/series'}>

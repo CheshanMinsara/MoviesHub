@@ -71,9 +71,9 @@ export const Hero = () => {
             referrerPolicy="no-referrer"
           />
           {/* L→R darkening for readability */}
-          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/70 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-black via-black/50 to-transparent w-full md:w-3/4" />
           {/* Bottom fade into page */}
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
         </div>
 
         <div className="relative container mx-auto px-4 md:px-6 h-full flex flex-col justify-end md:justify-center pb-24 md:pb-0 pt-32 min-h-[min-content]">
