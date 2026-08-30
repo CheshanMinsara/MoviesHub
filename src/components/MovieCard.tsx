@@ -40,8 +40,8 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
       style={{ animationDelay: `${delay}s` }}
     >
       <Link to={`/${mediaType}/${movie.id}/${slug}`} className="block">
-        <div className="group relative overflow-hidden rounded-xl shadow-card transition-smooth hover:scale-[1.03] hover:shadow-glow hover:shadow-primary/30 hover:ring-1 hover:ring-primary/50">
-          <div className="aspect-[2/3] relative overflow-hidden bg-muted">
+        <div className="group relative overflow-hidden transition-smooth">
+          <div className="aspect-[2/3] relative overflow-hidden rounded-xl shadow-card ring-1 ring-white/5 group-hover:ring-primary/50 transition-smooth mb-2">
             <img
               src={tmdb.getPosterUrl(movie.poster_path)}
               alt={title}
@@ -51,14 +51,13 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover transition-smooth group-hover:scale-[1.08]"
             />
-            {/* Quality Badge */}
             
             {/* Hover overlay */}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-smooth" />
             
             {/* Center play */}
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth pointer-events-none">
-              <div className="gradient-brand backdrop-blur-sm rounded-full p-4 shadow-glow transition-transform group-hover:scale-110">
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth pointer-events-none z-10">
+              <div className="gradient-brand backdrop-blur-sm rounded-full p-4 shadow-glow transition-transform group-hover:scale-110 group-hover:animate-glow-pulse">
                 <Play className="h-8 w-8 text-white fill-white" />
               </div>
             </div>
@@ -67,7 +66,7 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
             <button
               onClick={handleAdd}
               aria-label={inList ? 'Remove from My List' : 'Add to My List'}
-              className="absolute top-10 left-2 h-9 w-9 rounded-full bg-black/70 backdrop-blur-sm border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth hover:bg-primary hover:border-primary hover:scale-110"
+              className="absolute top-2 right-2 h-8 w-8 rounded-full bg-black/60 backdrop-blur-md border border-white/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth hover:bg-primary hover:border-primary hover:scale-110 z-10"
             >
               {inList ? (
                 <Check className="h-4 w-4 text-white" />
@@ -76,28 +75,28 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
               )}
             </button>
 
-            {/* Rating badge */}
-            <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/80 backdrop-blur-sm rounded-full px-2 py-1">
+            {/* Rating badge - hidden on hover, replaced by actions */}
+            <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-black/80 backdrop-blur-md border border-white/10 rounded-md px-1.5 py-0.5 group-hover:opacity-0 transition-smooth z-10">
               <Star className="h-3 w-3 text-accent fill-accent" />
-              <span className="text-xs font-semibold text-white">{movie.vote_average.toFixed(1)}</span>
+              <span className="text-xs font-bold text-white">{movie.vote_average.toFixed(1)}</span>
             </div>
 
-            {/* Bottom info on hover */}
-            <div className="absolute bottom-0 left-0 right-0 p-3 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-smooth">
-              <h3 className="font-bold text-sm text-white line-clamp-2 mb-1 text-shadow-hero">{title}</h3>
-              <p className="text-xs text-gray-300">{year} • {mediaType === 'tv' ? 'TV' : 'Movie'}</p>
-            </div>
+            {/* Bottom info on hover - cinejoy style just relies on the title below usually, but let's keep a subtle gradient */}
           </div>
 
-          {/* Default label below card */}
-          <div className="p-3 bg-card">
-            <h3 className="font-semibold text-sm line-clamp-1 mb-1">{title}</h3>
-            { (movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastSeason && (movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastEpisode ? (
-              <p className="text-xs font-medium text-primary mt-1">
+          {/* Clean label below card */}
+          <div className="px-1">
+            <h3 className="font-semibold text-sm line-clamp-1 group-hover:text-primary transition-smooth">{title}</h3>
+            <div className="flex items-center justify-between mt-1">
+              <span className="text-xs text-muted-foreground">{year}</span>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground border border-border px-1.5 rounded-sm">
+                {mediaType === 'tv' ? 'TV' : 'MOVIE'}
+              </span>
+            </div>
+            { (movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastSeason && (movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastEpisode && (
+              <p className="text-xs font-medium text-accent mt-1">
                 S{(movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastSeason} E{(movie as Movie & { lastSeason?: number; lastEpisode?: number }).lastEpisode}
               </p>
-            ) : (
-              <p className="text-xs text-muted-foreground">{year}</p>
             )}
           </div>
         </div>

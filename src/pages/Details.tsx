@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Star, Calendar, Clock, ArrowLeft, Play, Info, Plus, Check, CheckCircle2, Circle } from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
-import { useWatchHistory } from '@/hooks/use-watch-history';
 import { useWatchedEpisodes } from '@/hooks/use-watched-episodes';
 import { Recommendations } from '@/components/Recommendations';
 import { InArticleAd } from '@/components/AdSense';
@@ -43,6 +42,28 @@ interface WatchHistoryItem extends Movie {
   genres?: { id: number; name: string }[];
 }
 
+const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', details?: MovieDetails, season?: number, episode?: number) => {
+  const history = localStorage.getItem('watchHistory');
+  let watchHistory: WatchHistoryItem[] = history ? JSON.parse(history) : [];
+  
+  // Remove existing entry for this item
+  watchHistory = watchHistory.filter((m) => !(m.id === movie.id && m.media_type === mediaType));
+  
+  // Add new entry at the beginning
+  const historyItem: WatchHistoryItem = {
+    ...movie,
+    media_type: mediaType,
+    lastWatched: new Date().toISOString(),
+    runtime: details?.runtime,
+    genres: details?.genres,
+    ...(mediaType === 'tv' && { lastSeason: season, lastEpisode: episode })
+  };
+  
+  watchHistory.unshift(historyItem);
+  watchHistory = watchHistory.slice(0, 1000);
+  localStorage.setItem('watchHistory', JSON.stringify(watchHistory));
+};
+
 const Details = () => {
   const { type, id, slug } = useParams<{ type: 'movie' | 'tv'; id: string; slug: string }>();
   const navigate = useNavigate();
@@ -56,9 +77,9 @@ const Details = () => {
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true);
   const [selectedServer, setSelectedServer] = useState(1);
+  const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
-  const { addToHistory } = useWatchHistory();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
   const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
 
@@ -102,12 +123,16 @@ const Details = () => {
       try {
         setIsLoading(true);
         setShowPlayer(false);
-        const [data, creditsData] = await Promise.all([
+        const [data, creditsData, videosData] = await Promise.all([
           tmdb.getDetails(type, parseInt(id)),
-          tmdb.getCredits(type, parseInt(id))
+          tmdb.getCredits(type, parseInt(id)),
+          tmdb.getVideos(type, parseInt(id)).catch(() => [])
         ]);
         setDetails(data);
         setCast(creditsData.cast);
+        
+        const trailer = videosData.find((v: { type: string; site: string; key: string }) => v.type === 'Trailer' && v.site === 'YouTube') || videosData.find((v: { site: string; key: string }) => v.site === 'YouTube');
+        setTrailerKey(trailer ? trailer.key : null);
 
         const expectedSlug = slugify(data.title || data.name);
         if (slug !== expectedSlug) {
@@ -160,7 +185,7 @@ const Details = () => {
         backdrop_path: details.backdrop_path,
         vote_average: details.vote_average,
       };
-      addToHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
+      addToWatchHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
       if (type === 'tv') {
         markWatched(selectedSeason, selectedEpisode);
       }
@@ -183,7 +208,7 @@ const Details = () => {
         backdrop_path: details.backdrop_path,
         vote_average: details.vote_average,
       };
-      addToHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
+      addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
       markWatched(selectedSeason, selectedEpisode);
     }
   }, [selectedSeason, selectedEpisode, showPlayer, details, type]);
@@ -287,17 +312,29 @@ const Details = () => {
       <Navbar />
       <div className="pt-16 relative z-0">
         {/* Backdrop */}
-        <div className="relative h-[70vh] overflow-hidden">
-          <img
-            src={tmdb.getBackdropUrl(details.backdrop_path)}
-            alt={title}
-            className="w-full h-full object-cover object-top"
-            loading="eager"
-            fetchpriority="high"
-            referrerPolicy="no-referrer"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
+        <div className="relative h-[70vh] w-full overflow-hidden bg-black">
+          {trailerKey ? (
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[125vh] aspect-video pointer-events-none">
+              <iframe
+                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey}&modestbranding=1&rel=0&showinfo=0&disablekb=1&iv_load_policy=3`}
+                className="w-full h-full pointer-events-none"
+                allow="autoplay; encrypted-media"
+                title="Trailer"
+                tabIndex={-1}
+              />
+            </div>
+          ) : (
+            <img
+              src={tmdb.getBackdropUrl(details.backdrop_path)}
+              alt={title}
+              className="w-full h-full object-cover object-top"
+              loading="eager"
+              fetchpriority="high"
+              referrerPolicy="no-referrer"
+            />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
 
           <div className="absolute bottom-0 left-0 right-0 container mx-auto px-4 pb-8">
             <Link to={type === 'movie' ? '/movies' : '/series'}>

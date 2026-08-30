@@ -114,9 +114,13 @@ export default {
         "glow-pulse": {
           "0%, 100%": {
             opacity: "1",
+            transform: "scale(1)",
+            boxShadow: "0 0 40px hsl(var(--primary) / 0.35)",
           },
           "50%": {
-            opacity: "0.5",
+            opacity: "0.8",
+            transform: "scale(1.05)",
+            boxShadow: "0 0 60px hsl(var(--primary) / 0.5)",
           },
         },
         "shimmer": {

@@ -1,16 +1,13 @@
 import { Navbar } from '@/components/Navbar';
 import { MovieGrid } from '@/components/MovieGrid';
 import { useMyList } from '@/hooks/use-my-list';
-import { Bookmark, Loader2 } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 import { Movie } from '@/lib/tmdb';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { useAuth } from '@/lib/auth-context';
 
 const MyList = () => {
   const { items } = useMyList();
-  const { user, signIn, isSigningIn } = useAuth();
-
 
   // Group by media type so MovieCard renders the right route
   const movies: Movie[] = items
@@ -56,19 +53,7 @@ const MyList = () => {
           </div>
         </div>
 
-        {!user ? (
-          <div className="text-center py-20 border border-dashed border-border rounded-2xl">
-            <Bookmark className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Sign in to sync your list</h2>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              You need to be signed in to save and access your list across devices.
-            </p>
-            <Button onClick={signIn} disabled={isSigningIn} className="gradient-brand text-white border-0 gap-2">
-              {isSigningIn ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-              {isSigningIn ? 'Signing In...' : 'Sign In'}
-            </Button>
-          </div>
-        ) : items.length === 0 ? (
+        {items.length === 0 ? (
           <div className="text-center py-20 border border-dashed border-border rounded-2xl">
             <Bookmark className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2">Your list is empty</h2>
