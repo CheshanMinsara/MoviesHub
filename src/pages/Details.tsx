@@ -19,8 +19,8 @@ import ReactPlayer from 'react-player';
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
     return type === 'movie' 
-      ? `https://vidlink.pro/movie/${tmdbId}` 
-      : `https://vidlink.pro/tv/${tmdbId}/${s}/${e}`;
+      ? `https://autoembed.co/movie/tmdb/${tmdbId}` 
+      : `https://autoembed.co/tv/tmdb/${tmdbId}-${s}-${e}`;
   }
   return type === 'movie' 
     ? `https://vidsrc.in/embed/movie/${tmdbId}` 
