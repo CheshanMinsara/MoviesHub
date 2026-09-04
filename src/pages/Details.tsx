@@ -14,7 +14,6 @@ import { MediaSection } from '@/components/MediaSection';
 import { toast } from 'sonner';
 import { slugify} from '@/lib/utils';
 import { getAverageColor } from '@/lib/colors';
-import ReactPlayer from 'react-player';
 
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
@@ -80,12 +79,63 @@ const Details = () => {
   const [selectedServer, setSelectedServer] = useState(1);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
+  const trailerIframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
   const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
 
   const [dominantColor, setDominantColor] = useState<string>('transparent');
+
+  // Listen to YouTube embed messages with enablejsapi=1 to know when playback actually starts & loop seamlessly
+  useEffect(() => {
+    if (!trailerKey) return;
+
+    const handleMessage = (event: MessageEvent) => {
+      try {
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (data) {
+          let state = null;
+          if (data.event === 'onStateChange') {
+            state = data.info;
+          } else if (data.info && data.info.playerState !== undefined) {
+            state = data.info.playerState;
+          }
+
+          if (state === 1) {
+            // PLAYING
+            setIsTrailerPlaying(true);
+          } else if (state === 0 || state === 2 || state === 3) {
+            // ENDED, PAUSED, or BUFFERING -> Hide iframe to prevent YouTube UI artifacts (pause button, spinner)
+            setIsTrailerPlaying(false);
+          }
+
+          // 0 = ENDED -> loop video without needing playlist parameter
+          if (state === 0) {
+            if (trailerIframeRef.current?.contentWindow) {
+              trailerIframeRef.current.contentWindow.postMessage('{"event":"command","func":"seekTo","args":[0,true]}', '*');
+              trailerIframeRef.current.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+            }
+          }
+        }
+      } catch {
+        // Safe to ignore non-JSON messages
+      }
+    };
+
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [trailerKey]);
+
+  const handleTrailerLoad = () => {
+    // Notify YouTube iframe to emit state change events
+    if (trailerIframeRef.current?.contentWindow) {
+      trailerIframeRef.current.contentWindow.postMessage('{"event":"listening","id":1}', '*');
+    }
+    // We intentionally removed the blind setTimeout fallback here.
+    // If YouTube blocks the video (e.g., bot check), it won't emit a PLAYING event,
+    // and the trailer will safely remain invisible at opacity-0.
+  };
 
   useEffect(() => {
     if (details?.backdrop_path) {
@@ -125,6 +175,8 @@ const Details = () => {
       try {
         setIsLoading(true);
         setShowPlayer(false);
+        setIsTrailerPlaying(false);
+        setTrailerKey(null);
         const [data, creditsData, videosData] = await Promise.all([
           tmdb.getDetails(type, parseInt(id)),
           tmdb.getCredits(type, parseInt(id)),
@@ -213,7 +265,7 @@ const Details = () => {
       addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
       markWatched(selectedSeason, selectedEpisode);
     }
-  }, [selectedSeason, selectedEpisode, showPlayer, details, type]);
+  }, [selectedSeason, selectedEpisode, showPlayer, details, type, markWatched]);
 
   useEffect(() => {
     if (showPlayer) setPlayerLoading(true);
@@ -315,30 +367,27 @@ const Details = () => {
       <div className="pt-16 relative z-0">
         {/* Backdrop */}
         <div className="relative h-[70vh] w-full overflow-hidden bg-black">
-          {/* Always show backdrop image initially, fade it out when trailer plays */}
+          {/* Always display high-res backdrop image as solid base so there is never a black screen */}
           <img
             src={tmdb.getBackdropUrl(details.backdrop_path)}
             alt={title}
-            className={`absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-1000 ${isTrailerPlaying ? 'opacity-0' : 'opacity-100'}`}
+            className="absolute inset-0 w-full h-full object-cover object-top"
             loading="eager"
             fetchpriority="high"
             referrerPolicy="no-referrer"
           />
 
-          {trailerKey && (
-            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[130vh] aspect-video pointer-events-none transition-opacity duration-1000 ${isTrailerPlaying ? 'opacity-100' : 'opacity-0'}`}>
+          {/* Background Trailer Video: hidden with opacity-0 while loading/buffering, crossfades in smoothly once actually playing */}
+          {trailerKey && !showPlayer && (
+            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[135vh] aspect-video pointer-events-none transition-opacity duration-1000 ${isTrailerPlaying ? 'opacity-100' : 'opacity-0'}`}>
               <iframe
-                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&loop=1&playlist=${trailerKey}&modestbranding=1&rel=0&showinfo=0&disablekb=1&iv_load_policy=3`}
+                ref={trailerIframeRef}
+                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&playsinline=1&enablejsapi=1`}
                 className="w-full h-full pointer-events-none scale-[1.35]"
                 allow="autoplay; encrypted-media"
                 title="Trailer"
                 tabIndex={-1}
-                onLoad={() => {
-                  // Give YouTube time to buffer and start playing before fading out the poster
-                  setTimeout(() => {
-                    setIsTrailerPlaying(true);
-                  }, 2500);
-                }}
+                onLoad={handleTrailerLoad}
               />
             </div>
           )}
