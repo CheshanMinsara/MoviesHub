@@ -379,7 +379,7 @@ const Details = () => {
 
           {/* Background Trailer Video: hidden with opacity-0 while loading/buffering, crossfades in smoothly once actually playing */}
           {trailerKey && !showPlayer && (
-            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[135vh] aspect-video pointer-events-none transition-opacity duration-1000 ${isTrailerPlaying ? 'opacity-100' : 'opacity-0'}`}>
+            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[135vh] aspect-video pointer-events-none transition-opacity ${isTrailerPlaying ? 'opacity-100 duration-1000' : 'opacity-0 duration-0'}`}>
               <iframe
                 ref={trailerIframeRef}
                 src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&playsinline=1&enablejsapi=1`}
