@@ -18,12 +18,12 @@ import { getAverageColor } from '@/lib/colors';
 const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
   if (server === 2) {
     return type === 'movie' 
-      ? `https://autoembed.co/movie/tmdb/${tmdbId}` 
-      : `https://autoembed.co/tv/tmdb/${tmdbId}-${s}-${e}`;
+      ? `https://vidsrcme.ru/embed/movie/${tmdbId}` 
+      : `https://vidsrcme.ru/embed/tv/${tmdbId}/${s}/${e}`;
   }
   return type === 'movie' 
-    ? `https://vidsrc.in/embed/movie/${tmdbId}` 
-    : `https://vidsrc.in/embed/tv/${tmdbId}/${s}/${e}`;
+    ? `https://vidlink.pro/movie/${tmdbId}` 
+    : `https://vidlink.pro/tv/${tmdbId}/${s}/${e}`;
 };
 
 export interface CastMember {
@@ -533,14 +533,14 @@ const Details = () => {
                     size="sm"
                     onClick={() => { setSelectedServer(1); setPlayerLoading(true); }}
                   >
-                    Server 1
+                    VidLink
                   </Button>
                   <Button
                     variant={selectedServer === 2 ? "default" : "outline"}
                     size="sm"
                     onClick={() => { setSelectedServer(2); setPlayerLoading(true); }}
                   >
-                    Server 2
+                    VidSrcMe
                   </Button>
                 </div>
               </div>
