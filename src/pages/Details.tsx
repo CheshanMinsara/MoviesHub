@@ -533,14 +533,14 @@ const Details = () => {
                     size="sm"
                     onClick={() => { setSelectedServer(1); setPlayerLoading(true); }}
                   >
-                    VidLink
+                    Server 1
                   </Button>
                   <Button
                     variant={selectedServer === 2 ? "default" : "outline"}
                     size="sm"
                     onClick={() => { setSelectedServer(2); setPlayerLoading(true); }}
                   >
-                    VidSrcMe
+                    Server 2
                   </Button>
                 </div>
               </div>
