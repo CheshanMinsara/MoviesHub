@@ -3,7 +3,6 @@ import { Navbar } from '@/components/Navbar';
 import { MovieGrid } from '@/components/MovieGrid';
 import { Movie, tmdb } from '@/lib/tmdb';
 import { InFeedAd } from '@/components/AdSense';
-import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import {
   Select,
@@ -24,7 +23,6 @@ const languages = [
   { code: 'zh', name: 'Chinese (Mandarin)' },
 ];
 
-// Common anime sub-genres (TMDB TV genre IDs, excluding 16 Animation which is always applied)
 const animeSubGenres = [
   { id: 10759, name: 'Action & Adventure' },
   { id: 35, name: 'Comedy' },
@@ -56,17 +54,19 @@ const Anime = () => {
         const [res1, res2] = await Promise.all([
           tmdb.getAnime(
             { genre: selectedGenre, year: selectedYear, language: selectedLanguage, sort: sortBy },
-            tmdbPage1
+            tmdbPage1,
           ),
-          tmdb.getAnime(
-            { genre: selectedGenre, year: selectedYear, language: selectedLanguage, sort: sortBy },
-            tmdbPage2
-          ).catch(() => ({ results: [], totalPages: 1 }))
+          tmdb
+            .getAnime(
+              { genre: selectedGenre, year: selectedYear, language: selectedLanguage, sort: sortBy },
+              tmdbPage2,
+            )
+            .catch(() => ({ results: [], totalPages: 1 })),
         ]);
 
         const combinedResults = [...res1.results, ...res2.results];
         const uniqueResults = combinedResults.filter(
-          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index
+          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index,
         );
 
         const totalPages = Math.ceil(Math.max(res1.totalPages, res2.totalPages) / 2);
@@ -95,7 +95,6 @@ const Anime = () => {
   };
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
-
   const isLoadingMoreRef = useRef(isLoadingMore);
   const hasMoreRef = useRef(hasMore);
 
@@ -115,7 +114,7 @@ const Anime = () => {
       (entries) => {
         if (entries[0].isIntersecting) loadMore();
       },
-      { rootMargin: '1000px' }
+      { rootMargin: '1000px' },
     );
     const current = loadMoreRef.current;
     if (current) observer.observe(current);
@@ -125,16 +124,20 @@ const Anime = () => {
   }, [loadMore]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="pt-24 container mx-auto px-4 pb-12">
+      <div className="pt-28 shell gutter pb-14">
         <div className="mb-8 opacity-0 animate-fade-in-up">
-          <h1 className="text-4xl md:text-5xl font-bold mb-2 text-gradient">Popular Anime</h1>
-          <p className="text-muted-foreground">Discover the best Japanese anime series</p>
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-2">
+            Anime
+          </h1>
+          <p className="text-sm sm:text-base text-white/55">
+            Explore top-rated Japanese anime series and classics
+          </p>
         </div>
 
         <div className="space-y-4 mb-8">
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             <Select
               value={selectedYear}
               onValueChange={(value) => {
@@ -142,10 +145,10 @@ const Anime = () => {
                 handleFilterChange();
               }}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[140px] rounded-full glass border-white/12 text-white/90 h-10 px-4">
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="glass-strong border-white/15 rounded-2xl">
                 <SelectItem value="all">All Years</SelectItem>
                 {years.map((year) => (
                   <SelectItem key={year} value={year.toString()}>
@@ -162,10 +165,10 @@ const Anime = () => {
                 handleFilterChange();
               }}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[148px] rounded-full glass border-white/12 text-white/90 h-10 px-4">
                 <SelectValue placeholder="Language" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="glass-strong border-white/15 rounded-2xl">
                 <SelectItem value="all">All Languages</SelectItem>
                 {languages.map((lang) => (
                   <SelectItem key={lang.code} value={lang.code}>
@@ -178,29 +181,38 @@ const Anime = () => {
             <SortSelect
               value={sortBy}
               mediaType="tv"
-              onChange={(v) => { setSortBy(v); handleFilterChange(); }}
+              onChange={(v) => {
+                setSortBy(v);
+                handleFilterChange();
+              }}
             />
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant={selectedGenre === null ? 'default' : 'outline'}
-              size="sm"
+            <button
+              type="button"
               onClick={() => handleGenreChange(null)}
-              className="rounded-full"
+              className={`h-8 px-3.5 rounded-full text-xs font-semibold transition-all ${
+                selectedGenre === null
+                  ? 'capsule-btn-lit'
+                  : 'glass text-white/70 hover:text-white hover:bg-white/10'
+              }`}
             >
               All
-            </Button>
+            </button>
             {animeSubGenres.map((genre) => (
-              <Button
+              <button
                 key={genre.id}
-                variant={selectedGenre === genre.id ? 'default' : 'outline'}
-                size="sm"
+                type="button"
                 onClick={() => handleGenreChange(genre.id)}
-                className="rounded-full"
+                className={`h-8 px-3.5 rounded-full text-xs font-semibold transition-all ${
+                  selectedGenre === genre.id
+                    ? 'capsule-btn-lit'
+                    : 'glass text-white/70 hover:text-white hover:bg-white/10'
+                }`}
               >
                 {genre.name}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
@@ -210,7 +222,7 @@ const Anime = () => {
         <InFeedAd className="my-8" />
 
         <div ref={loadMoreRef} className="h-10 mt-8 flex justify-center items-center">
-          {isLoadingMore && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />}
+          {isLoadingMore && <Loader2 className="h-6 w-6 animate-spin text-white/55" />}
         </div>
       </div>
     </div>

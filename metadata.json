@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "MoviesHubSL",
+  "description": "Stream movies, TV series, and anime online in HD quality.",
   "requestFramePermissions": [
     "fullscreen"
   ],

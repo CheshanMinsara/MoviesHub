@@ -30,10 +30,10 @@ export const SortSelect = ({ value, onChange, mediaType }: Props) => {
 
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="w-[170px]">
+      <SelectTrigger className="w-[170px] rounded-full glass border-white/12 text-white/90 h-10 px-4">
         <SelectValue placeholder="Sort by" />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className="glass-strong border-white/15 rounded-2xl">
         {options.map((o) => (
           <SelectItem key={o.key} value={o.key}>
             {o.label}

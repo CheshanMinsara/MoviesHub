@@ -2,7 +2,6 @@ import { useState, useEffect } from 'react';
 import { Play, ChevronLeft, ChevronRight } from 'lucide-react';
 import { tmdb } from '@/lib/tmdb';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 
 interface TrailerItem {
   key: string;
@@ -82,67 +81,69 @@ export const LatestTrailers = () => {
   }
 
   return (
-    <section className="py-8 opacity-0 animate-fade-in-up animation-delay-200">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-2xl font-bold text-gradient">Latest Trailers</h2>
+    <section className="group/row relative opacity-0 animate-fade-in-up animation-delay-200">
+      <div className="flex items-baseline justify-between mb-4 md:mb-5">
+        <h2 className="text-section font-semibold tracking-tight text-white/95">
+          Latest Trailers
+        </h2>
         {!isLoading && trailers.length > 0 && (
           <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              size="icon"
+            <button
+              type="button"
               onClick={() => scrollBy('left')}
-              className="backdrop-glass hover:bg-primary/20 h-8 w-8"
+              aria-label="Scroll trailers left"
+              className="glass h-8 w-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors"
             >
               <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="secondary"
-              size="icon"
+            </button>
+            <button
+              type="button"
               onClick={() => scrollBy('right')}
-              className="backdrop-glass hover:bg-primary/20 h-8 w-8"
+              aria-label="Scroll trailers right"
+              className="glass h-8 w-8 rounded-full flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-colors"
             >
               <ChevronRight className="h-4 w-4" />
-            </Button>
+            </button>
           </div>
         )}
       </div>
 
       {isLoading ? (
-        <div className="flex gap-4 overflow-hidden">
+        <div className="rail-track hide-scrollbar [--cols:1.25] sm:[--cols:2.2] md:[--cols:2.6] lg:[--cols:3] xl:[--cols:4]">
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="flex-shrink-0 w-[300px] md:w-[360px] aspect-video rounded-lg bg-muted animate-pulse"
+              className="aspect-video rounded-[var(--radius-card)] bg-white/[0.06] animate-pulse"
             />
           ))}
         </div>
       ) : (
         <div
           ref={setScrollContainer}
-          className="flex gap-4 overflow-x-auto pb-2 scroll-smooth snap-x snap-mandatory scrollbar-hide"
-          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+          className="rail-track hide-scrollbar [--cols:1.25] sm:[--cols:2.2] md:[--cols:2.6] lg:[--cols:3] xl:[--cols:4] scroll-smooth"
         >
           {trailers.map((trailer) => (
             <button
               key={trailer.key}
+              type="button"
               onClick={() => setActiveTrailer(trailer.key)}
-              className="group relative flex-shrink-0 w-[300px] md:w-[360px] aspect-video rounded-lg overflow-hidden bg-secondary text-left snap-start"
+              className="group relative aspect-video rounded-[var(--radius-card)] overflow-hidden bg-zinc-950 border border-white/10 hover:border-white/25 text-left transition-smooth shadow-card"
             >
               <img
                 src={`https://img.youtube.com/vi/${trailer.key}/hqdefault.jpg`}
                 alt={trailer.name}
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                className="w-full h-full object-cover transition-transform duration-500 ease-out-expo group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-black/40 group-hover:bg-black/60 transition-colors flex items-center justify-center">
-                <div className="w-14 h-14 rounded-full bg-primary/90 flex items-center justify-center shadow-glow">
-                  <Play className="w-6 h-6 text-primary-foreground fill-current ml-0.5" />
+              <div className="absolute inset-0 bg-black/35 group-hover:bg-black/50 transition-colors flex items-center justify-center">
+                <div className="glass w-12 h-12 rounded-full text-white flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
+                  <Play className="w-5 h-5 fill-current ml-0.5" />
                 </div>
               </div>
-              <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-black/90 to-transparent">
-                <p className="text-sm font-medium truncate">{trailer.movieTitle}</p>
-                <p className="text-xs text-muted-foreground truncate">{trailer.name}</p>
+              <div className="absolute bottom-0 left-0 right-0 p-3.5 bg-gradient-to-t from-black/95 via-black/65 to-transparent">
+                <p className="text-sm font-semibold text-white truncate">{trailer.movieTitle}</p>
+                <p className="text-xs text-white/60 truncate mt-0.5">{trailer.name}</p>
               </div>
             </button>
           ))}
@@ -150,7 +151,7 @@ export const LatestTrailers = () => {
       )}
 
       <Dialog open={!!activeTrailer} onOpenChange={(open) => !open && setActiveTrailer(null)}>
-        <DialogContent className="max-w-4xl p-0 bg-black border-border">
+        <DialogContent className="max-w-4xl p-0 bg-black border border-white/15 overflow-hidden rounded-2xl">
           <DialogTitle className="sr-only">Trailer Video</DialogTitle>
           {activeTrailer && (
             <div className="aspect-video w-full">

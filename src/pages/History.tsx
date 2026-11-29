@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Navbar } from '@/components/Navbar';
-import { Button } from '@/components/ui/button';
-import { Trash2, Play, Star } from 'lucide-react';
+import { Trash2, History as HistoryIcon, Play } from 'lucide-react';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
 import { tmdb } from '@/lib/tmdb';
@@ -27,7 +26,7 @@ const getWatchHistory = (): WatchHistoryItem[] => {
   if (!history) return [];
   const items: WatchHistoryItem[] = JSON.parse(history);
   const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-  const filtered = items.filter(item => {
+  const filtered = items.filter((item) => {
     if (!item.lastWatched) return true;
     return new Date(item.lastWatched).getTime() > thirtyDaysAgo;
   });
@@ -67,7 +66,7 @@ const WatchHistory = () => {
 
   const removeItem = (id: number, mediaType: string) => {
     const updated = watchHistory.filter(
-      (item) => !(item.id === id && item.media_type === mediaType)
+      (item) => !(item.id === id && item.media_type === mediaType),
     );
     localStorage.setItem('watchHistory', JSON.stringify(updated));
     setWatchHistory(updated);
@@ -75,97 +74,119 @@ const WatchHistory = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="container mx-auto px-4 py-12 mt-16">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gradient">Watch History</h1>
+      <div className="shell gutter pt-28 pb-16">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8 opacity-0 animate-fade-in-up">
+          <div className="flex items-center gap-4">
+            <div className="h-12 w-12 rounded-2xl glass flex items-center justify-center text-amber-400">
+              <HistoryIcon className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white">
+                Watch History
+              </h1>
+              <p className="text-sm text-white/55 mt-0.5">
+                Recently played titles from the last 30 days
+              </p>
+            </div>
+          </div>
+
           {watchHistory.length > 0 && (
-            <Button variant="destructive" size="sm" onClick={clearHistory} className="gap-2">
+            <button
+              type="button"
+              onClick={clearHistory}
+              className="capsule-btn glass border-white/12 text-red-400 hover:text-red-300 hover:bg-red-500/10"
+            >
               <Trash2 className="h-4 w-4" />
               Clear History
-            </Button>
+            </button>
           )}
         </div>
-        
+
         {/* Watch Stats Dashboard */}
         <WatchStats history={watchHistory} />
 
         {watchHistory.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 min-[1400px]:grid-cols-7 gap-[clamp(0.75rem,1.25vw,1rem)]">
             {watchHistory.slice(0, 50).map((item, index) => {
               const title = item.title || item.name || 'Unknown';
               const slug = slugify(title);
               const mediaType = item.media_type || 'movie';
+              const delay = Math.min(index, 8) * 0.035;
 
               return (
                 <div
                   key={`${mediaType}-${item.id}-${index}`}
-                  className="opacity-0 animate-fade-in-up"
-                  style={{ animationDelay: `${index * 0.05}s` }}
+                  className="flicx-card group opacity-0 animate-fade-in-up"
+                  style={{ animationDelay: `${delay}s` }}
                 >
-                  <div className="group relative overflow-hidden rounded-lg shadow-card transition-smooth hover:shadow-glow">
-                    <Link to={`/${mediaType}/${item.id}/${slug}`}>
-                      <div className="aspect-[2/3] relative overflow-hidden">
+                  <Link to={`/${mediaType}/${item.id}/${slug}`} aria-label={title} className="block">
+                    <div className="card-art card-poster">
+                      <span className="card-pic">
                         <img
                           src={tmdb.getPosterUrl(item.poster_path)}
                           alt={title}
                           loading="lazy"
                           decoding="async"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-smooth group-hover:scale-110"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-smooth" />
+                      </span>
 
-                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-smooth">
-                          <div className="bg-primary/90 backdrop-blur-sm rounded-full p-4 shadow-glow transition-transform transform group-hover:scale-110 group-active:scale-95">
-                            <Play className="h-8 w-8 text-white fill-white" />
-                          </div>
-                        </div>
+                      {/* Resume badge for TV shows */}
+                      {mediaType === 'tv' && item.lastSeason && item.lastEpisode && (
+                        <span className="absolute bottom-2.5 left-2.5 z-10 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white tabular-nums transition-opacity duration-200 group-hover:opacity-0">
+                          S{item.lastSeason} · E{item.lastEpisode}
+                        </span>
+                      )}
 
-                        <div className="absolute top-2 right-2 flex items-center gap-1 bg-black/80 backdrop-blur-sm rounded-full px-2 py-1">
-                          <Star className="h-3 w-3 text-accent fill-accent" />
-                          <span className="text-xs font-semibold">{item.vote_average?.toFixed(1) || 'N/A'}</span>
-                        </div>
-
-                        {/* Resume badge for TV shows */}
-                        {mediaType === 'tv' && item.lastSeason && item.lastEpisode && (
-                          <div className="absolute bottom-2 left-2 bg-primary/90 backdrop-blur-sm rounded px-2 py-1">
-                            <span className="text-xs font-medium text-white">
-                              S{item.lastSeason} E{item.lastEpisode}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    </Link>
-
-                    <div className="p-3 bg-card">
-                      <h3 className="font-semibold text-sm line-clamp-1 mb-1">{title}</h3>
-                      <div className="flex items-center justify-between">
-                        <p className="text-xs text-muted-foreground">
-                          {item.lastWatched ? formatTimeAgo(item.lastWatched) : 'Watched'}
-                        </p>
-                        <button
-                          onClick={(e) => {
-                            e.preventDefault();
-                            removeItem(item.id, mediaType);
-                          }}
-                          className="text-muted-foreground hover:text-destructive transition-colors p-1"
-                          title="Remove from history"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
+                      <span className="card-over">
+                        <span className="card-over-title">{title}</span>
+                        <span className="card-over-meta">
+                          <span>{item.lastWatched ? formatTimeAgo(item.lastWatched) : 'Watched'}</span>
+                          {item.vote_average > 0 && (
+                            <>
+                              <span aria-hidden="true" className="opacity-45">·</span>
+                              <span className="text-amber-400 font-semibold">
+                                {item.vote_average.toFixed(1)} ★
+                              </span>
+                            </>
+                          )}
+                        </span>
+                      </span>
                     </div>
-                  </div>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      removeItem(item.id, mediaType);
+                    }}
+                    aria-label={`Remove ${title} from history`}
+                    title="Remove from history"
+                    className="cover-add hover:!text-red-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
                 </div>
               );
             })}
           </div>
         ) : (
-          <div className="text-center py-20">
-            <p className="text-xl text-muted-foreground">Your watch history is empty.</p>
-            <p className="text-sm text-muted-foreground mt-2">Start watching movies or shows to see them here.</p>
+          <div className="glass rounded-3xl text-center py-20 px-6 max-w-2xl mx-auto">
+            <div className="h-14 w-14 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mx-auto mb-5 text-white/55">
+              <HistoryIcon className="h-6 w-6" />
+            </div>
+            <h2 className="text-xl font-bold text-white mb-2">Your watch history is empty</h2>
+            <p className="text-sm sm:text-base text-white/55 mb-7 max-w-md mx-auto">
+              Start watching movies or series and your recent progress will appear right here.
+            </p>
+            <Link to="/" className="capsule-btn capsule-btn-lit px-6">
+              <Play className="h-4 w-4 fill-current" />
+              Explore Titles
+            </Link>
           </div>
         )}
       </div>

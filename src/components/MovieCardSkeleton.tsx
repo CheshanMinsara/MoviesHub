@@ -1,11 +1,5 @@
-import { Skeleton } from "@/components/ui/skeleton";
-
 export const MovieCardSkeleton = () => {
   return (
-    <div className="flex flex-col gap-2">
-      <Skeleton className="h-[450px] w-full rounded-lg animate-pulse" />
-      <Skeleton className="h-6 w-3/4 animate-pulse" />
-      <Skeleton className="h-4 w-1/2 animate-pulse" />
-    </div>
+    <div className="aspect-[2/3] w-full rounded-[var(--radius-card)] bg-white/[0.06] border border-white/[0.05] animate-pulse" />
   );
 };

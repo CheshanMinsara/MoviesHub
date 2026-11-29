@@ -3,7 +3,6 @@ import { Navbar } from '@/components/Navbar';
 import { MovieGrid } from '@/components/MovieGrid';
 import { Movie, tmdb } from '@/lib/tmdb';
 import { InFeedAd } from '@/components/AdSense';
-import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import {
   Select,
@@ -130,12 +129,12 @@ const Series = () => {
 
         const [res1, res2] = await Promise.all([
           tmdb.getFiltered('tv', filters, tmdbPage1),
-          tmdb.getFiltered('tv', filters, tmdbPage2).catch(() => ({ results: [], totalPages: 1 }))
+          tmdb.getFiltered('tv', filters, tmdbPage2).catch(() => ({ results: [], totalPages: 1 })),
         ]);
 
         const combinedResults = [...res1.results, ...res2.results];
         const uniqueResults = combinedResults.filter(
-          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index
+          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index,
         );
 
         const totalPages = Math.ceil(Math.max(res1.totalPages, res2.totalPages) / 2);
@@ -165,7 +164,6 @@ const Series = () => {
   };
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
-
   const isLoadingMoreRef = useRef(isLoadingMore);
   const hasMoreRef = useRef(hasMore);
 
@@ -183,40 +181,35 @@ const Series = () => {
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting) {
-          loadMore();
-        }
+        if (entries[0].isIntersecting) loadMore();
       },
-      { rootMargin: '1000px' }
+      { rootMargin: '1000px' },
     );
 
     const current = loadMoreRef.current;
-    if (current) {
-      observer.observe(current);
-    }
+    if (current) observer.observe(current);
 
     return () => {
-      if (current) {
-        observer.unobserve(current);
-      }
+      if (current) observer.unobserve(current);
     };
   }, [loadMore]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="pt-24 container mx-auto px-4 pb-12">
-        <div
-          className="mb-8 opacity-0 animate-fade-in-up"
-        >
-          <h1 className="text-4xl md:text-5xl font-bold mb-2 text-gradient">Popular TV Series</h1>
-          <p className="text-muted-foreground">Discover the most popular TV shows</p>
+      <div className="pt-28 shell gutter pb-14">
+        <div className="mb-8 opacity-0 animate-fade-in-up">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-2">
+            TV Shows
+          </h1>
+          <p className="text-sm sm:text-base text-white/55">
+            Browse popular television series and ongoing shows
+          </p>
         </div>
 
         {/* Filters */}
         <div className="space-y-4 mb-8">
-          {/* Year, Language, Country Filters */}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-2.5">
             <Select
               value={selectedYear}
               onValueChange={(value) => {
@@ -224,10 +217,10 @@ const Series = () => {
                 handleFilterChange();
               }}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[140px] rounded-full glass border-white/12 text-white/90 h-10 px-4">
                 <SelectValue placeholder="Year" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="glass-strong border-white/15 rounded-2xl">
                 <SelectItem value="all">All Years</SelectItem>
                 {years.map((year) => (
                   <SelectItem key={year} value={year.toString()}>
@@ -244,10 +237,10 @@ const Series = () => {
                 handleFilterChange();
               }}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[148px] rounded-full glass border-white/12 text-white/90 h-10 px-4">
                 <SelectValue placeholder="Language" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="glass-strong border-white/15 rounded-2xl">
                 <SelectItem value="all">All Languages</SelectItem>
                 {languages.map((lang) => (
                   <SelectItem key={lang.code} value={lang.code}>
@@ -264,10 +257,10 @@ const Series = () => {
                 handleFilterChange();
               }}
             >
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger className="w-[148px] rounded-full glass border-white/12 text-white/90 h-10 px-4">
                 <SelectValue placeholder="Country" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="glass-strong border-white/15 rounded-2xl">
                 <SelectItem value="all">All Countries</SelectItem>
                 {countries.map((country) => (
                   <SelectItem key={country.code} value={country.code}>
@@ -280,30 +273,39 @@ const Series = () => {
             <SortSelect
               value={sortBy}
               mediaType="tv"
-              onChange={(v) => { setSortBy(v); handleFilterChange(); }}
+              onChange={(v) => {
+                setSortBy(v);
+                handleFilterChange();
+              }}
             />
           </div>
 
-          {/* Genre Filters */}
+          {/* Genre Pills */}
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant={selectedGenre === null ? "default" : "outline"}
-              size="sm"
+            <button
+              type="button"
               onClick={() => handleGenreChange(null)}
-              className="rounded-full"
+              className={`h-8 px-3.5 rounded-full text-xs font-semibold transition-all ${
+                selectedGenre === null
+                  ? 'capsule-btn-lit'
+                  : 'glass text-white/70 hover:text-white hover:bg-white/10'
+              }`}
             >
               All
-            </Button>
+            </button>
             {genres.map((genre) => (
-              <Button
+              <button
                 key={genre.id}
-                variant={selectedGenre === genre.id ? "default" : "outline"}
-                size="sm"
+                type="button"
                 onClick={() => handleGenreChange(genre.id)}
-                className="rounded-full"
+                className={`h-8 px-3.5 rounded-full text-xs font-semibold transition-all ${
+                  selectedGenre === genre.id
+                    ? 'capsule-btn-lit'
+                    : 'glass text-white/70 hover:text-white hover:bg-white/10'
+                }`}
               >
                 {genre.name}
-              </Button>
+              </button>
             ))}
           </div>
         </div>
@@ -313,9 +315,7 @@ const Series = () => {
         <InFeedAd className="my-8" />
 
         <div ref={loadMoreRef} className="h-10 mt-8 flex justify-center items-center">
-          {isLoadingMore && (
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          )}
+          {isLoadingMore && <Loader2 className="h-6 w-6 animate-spin text-white/55" />}
         </div>
       </div>
     </div>

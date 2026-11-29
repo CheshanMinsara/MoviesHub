@@ -15,10 +15,33 @@ export interface Movie {
 
 export interface MovieDetails extends Movie {
   genres: { id: number; name: string }[];
+  tagline?: string;
+  status?: string;
   runtime?: number;
   number_of_seasons?: number;
   number_of_episodes?: number;
   seasons?: Season[];
+  original_language?: string;
+  spoken_languages?: { english_name: string; iso_639_1: string; name: string }[];
+  production_companies?: { id: number; name: string; logo_path?: string | null; origin_country?: string }[];
+  production_countries?: { iso_3166_1: string; name: string }[];
+  budget?: number;
+  revenue?: number;
+  popularity?: number;
+  vote_count?: number;
+  created_by?: { id: number; name: string; profile_path?: string | null }[];
+  release_dates?: {
+    results: {
+      iso_3166_1: string;
+      release_dates: { certification: string; type: number }[];
+    }[];
+  };
+  content_ratings?: {
+    results: {
+      iso_3166_1: string;
+      rating: string;
+    }[];
+  };
 }
 
 export interface Season {
@@ -245,7 +268,9 @@ export const tmdb = {
   },
 
   getDetails: async (mediaType: 'movie' | 'tv', id: number) => {
-    const data = await fetchFromTMDB(`/${mediaType}/${id}`);
+    const data = await fetchFromTMDB(`/${mediaType}/${id}`, {
+      append_to_response: 'release_dates,content_ratings',
+    });
     return data as MovieDetails;
   },
 
@@ -379,7 +404,19 @@ export const tmdb = {
   getCredits: async (mediaType: 'movie' | 'tv', id: number) => {
     const data = await fetchFromTMDB(`/${mediaType}/${id}/credits`);
     return {
-      cast: (data.cast || []).slice(0, 10) as { id: number; name: string; character: string; profile_path: string | null }[],
+      cast: (data.cast || []).slice(0, 18) as {
+        id: number;
+        name: string;
+        character: string;
+        profile_path: string | null;
+      }[],
+      crew: (data.crew || []) as {
+        id: number;
+        name: string;
+        job: string;
+        department: string;
+        profile_path: string | null;
+      }[],
     };
   },
 
@@ -406,6 +443,12 @@ export const tmdb = {
     return {
       posters: (data.posters || []) as { file_path: string; width: number; height: number }[],
       backdrops: (data.backdrops || []) as { file_path: string; width: number; height: number }[],
+      logos: (data.logos || []) as {
+        file_path: string;
+        iso_639_1: string | null;
+        width: number;
+        height: number;
+      }[],
     };
   },
 };

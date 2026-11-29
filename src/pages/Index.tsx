@@ -12,11 +12,11 @@ const getWatchHistory = () => {
   try {
     const items = JSON.parse(history);
     const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    return items.filter(item => {
+    return items.filter((item: { lastWatched?: string }) => {
       if (!item.lastWatched) return true;
       return new Date(item.lastWatched).getTime() > thirtyDaysAgo;
     });
-  } catch (e) {
+  } catch {
     return [];
   }
 };
@@ -42,23 +42,29 @@ const Index = () => {
         ]);
         setTrendingMovies(movies);
         setTrendingSeries(series);
-        
-        // Load Continue Watching
+
         const history = getWatchHistory();
         if (history.length > 0) {
-          const cwMovies = history.slice(0, 15).map(item => ({
+          const cwMovies = history.slice(0, 15).map((item: {
+            id: number;
+            title?: string;
+            name?: string;
+            poster_path?: string;
+            vote_average?: number;
+            media_type?: 'movie' | 'tv';
+            lastSeason?: number;
+            lastEpisode?: number;
+          }) => ({
             id: item.id,
             title: item.title || item.name || '',
             name: item.name || item.title || '',
             poster_path: item.poster_path || '',
-            backdrop_path: '', // Might not be saved in history
+            backdrop_path: '',
             overview: '',
             vote_average: item.vote_average || 0,
             media_type: item.media_type,
             lastSeason: item.lastSeason,
             lastEpisode: item.lastEpisode,
-            // For routing back to exact episode, we might need a custom approach, 
-            // but for now the generic Link will go to Details which we can modify to pick up last episode
           } as Movie));
           setContinueWatching(cwMovies);
         }
@@ -78,24 +84,23 @@ const Index = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
       <Hero />
 
-      <div className="bg-gradient-to-b from-background via-background to-black">
-        <div className="container mx-auto px-4 py-12 md:py-16 space-y-12 md:space-y-16">
+      <main className="bg-black">
+        <div className="shell gutter py-10 md:py-14 space-y-11 md:space-y-14">
           {continueWatching.length > 0 && (
             <MovieRow
               title="Continue Watching"
-              icon="▶️"
               movies={continueWatching}
               isLoading={false}
               autoScroll={false}
             />
           )}
+
           <MovieRow
             title="Trending This Week"
-            icon="🔥"
             movies={trendingMovies}
             isLoading={isLoading}
             mediaType="movie"
@@ -104,7 +109,6 @@ const Index = () => {
 
           <MovieRow
             title="Top Rated"
-            icon="⭐"
             movies={topRated}
             isLoading={isLoading}
             mediaType="movie"
@@ -117,7 +121,6 @@ const Index = () => {
 
           <MovieRow
             title="Now Playing"
-            icon="🎬"
             movies={nowPlaying}
             isLoading={isLoading}
             mediaType="movie"
@@ -126,7 +129,6 @@ const Index = () => {
 
           <MovieRow
             title="Upcoming"
-            icon="📅"
             movies={upcoming}
             isLoading={isLoading}
             mediaType="movie"
@@ -135,16 +137,15 @@ const Index = () => {
 
           <MovieRow
             title="Popular TV Shows"
-            icon="🎭"
             movies={trendingSeries}
             isLoading={isLoading}
             mediaType="tv"
             seeAllHref="/series"
           />
 
-          <AutorelaxedAd className="mt-12" />
+          <AutorelaxedAd className="mt-10" />
         </div>
-      </div>
+      </main>
     </div>
   );
 };

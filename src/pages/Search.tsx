@@ -1,14 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { MovieGrid } from '@/components/MovieGrid';
 import { Movie, tmdb } from '@/lib/tmdb';
-import { Button } from '@/components/ui/button';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Search as SearchIcon, X } from 'lucide-react';
 
 const Search = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const query = searchParams.get('q') || '';
+  const [inputValue, setInputValue] = useState(query);
   const [results, setResults] = useState<Movie[]>([]);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -16,6 +17,7 @@ const Search = () => {
   const [hasMore, setHasMore] = useState(true);
 
   useEffect(() => {
+    setInputValue(query);
     setPage(1);
     setResults([]);
     setIsLoading(true);
@@ -34,12 +36,12 @@ const Search = () => {
 
         const [res1, res2] = await Promise.all([
           tmdb.search(query.trim(), tmdbPage1),
-          tmdb.search(query.trim(), tmdbPage2).catch(() => ({ results: [], totalPages: 1 }))
+          tmdb.search(query.trim(), tmdbPage2).catch(() => ({ results: [], totalPages: 1 })),
         ]);
 
         const combinedResults = [...res1.results, ...res2.results];
         const uniqueResults = combinedResults.filter(
-          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index
+          (movie, index, self) => self.findIndex((m) => m.id === movie.id) === index,
         );
 
         const totalPages = Math.ceil(Math.max(res1.totalPages, res2.totalPages) / 2);
@@ -58,7 +60,6 @@ const Search = () => {
   }, [query, page]);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
-
   const isLoadingMoreRef = useRef(isLoadingMore);
   const hasMoreRef = useRef(hasMore);
 
@@ -80,7 +81,7 @@ const Search = () => {
           loadMore();
         }
       },
-      { rootMargin: '1000px' }
+      { rootMargin: '1000px' },
     );
 
     const current = loadMoreRef.current;
@@ -95,33 +96,70 @@ const Search = () => {
     };
   }, [loadMore]);
 
+  const handleInlineSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = inputValue.trim();
+    if (trimmed && trimmed !== query) {
+      navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="pt-24 container mx-auto px-4 pb-12">
-        <div className="mb-10 opacity-0 animate-fade-in-up">
-          <p className="text-sm uppercase tracking-[0.2em] text-primary mb-2">Search results</p>
-          <h1 className="text-4xl md:text-6xl font-bold mb-3 leading-tight">
-            Results for{' '}
-            <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-              "{query}"
-            </span>
-          </h1>
-          {!isLoading && (
-            <p className="text-muted-foreground">
-              {results.length > 0
-                ? `Found ${results.length}${hasMore ? '+' : ''} matching title${results.length === 1 ? '' : 's'}`
-                : 'No matches yet — try a different keyword.'}
+      <div className="pt-28 shell gutter pb-16">
+        <div className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-6 opacity-0 animate-fade-in-up">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.22em] text-amber-400 font-semibold mb-2">
+              Search Results
             </p>
-          )}
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-2 leading-tight">
+              {query ? (
+                <>
+                  Results for <span className="text-amber-400">“{query}”</span>
+                </>
+              ) : (
+                'Search Catalog'
+              )}
+            </h1>
+            {!isLoading && query && (
+              <p className="text-sm sm:text-base text-white/55">
+                {results.length > 0
+                  ? `Found ${results.length}${hasMore ? '+' : ''} matching title${results.length === 1 ? '' : 's'}`
+                  : 'No matches found — try a different title or keyword.'}
+              </p>
+            )}
+          </div>
+
+          <form onSubmit={handleInlineSearch} className="w-full md:w-80">
+            <div className="relative flex items-center glass rounded-full px-4 h-11">
+              <SearchIcon className="h-4 w-4 text-white/50 shrink-0 mr-2.5" aria-hidden="true" />
+              <input
+                type="text"
+                value={inputValue}
+                onChange={(e) => setInputValue(e.target.value)}
+                placeholder="Search movies, series, anime..."
+                className="w-full bg-transparent text-sm text-white placeholder:text-white/40 focus:outline-none"
+                aria-label="Search titles"
+              />
+              {inputValue && (
+                <button
+                  type="button"
+                  onClick={() => setInputValue('')}
+                  className="ml-1.5 text-white/45 hover:text-white transition-colors"
+                  aria-label="Clear search input"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </form>
         </div>
 
         <MovieGrid movies={results} isLoading={isLoading} />
 
         <div ref={loadMoreRef} className="h-10 mt-8 flex justify-center items-center">
-          {isLoadingMore && (
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          )}
+          {isLoadingMore && <Loader2 className="h-6 w-6 animate-spin text-white/55" />}
         </div>
       </div>
     </div>

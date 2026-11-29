@@ -1,15 +1,13 @@
 import { Navbar } from '@/components/Navbar';
 import { MovieGrid } from '@/components/MovieGrid';
 import { useMyList } from '@/hooks/use-my-list';
-import { Bookmark } from 'lucide-react';
+import { Bookmark, Play } from 'lucide-react';
 import { Movie } from '@/lib/tmdb';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
 
 const MyList = () => {
   const { items } = useMyList();
 
-  // Group by media type so MovieCard renders the right route
   const movies: Movie[] = items
     .filter((i) => i.media_type === 'movie')
     .map((i) => ({
@@ -38,44 +36,59 @@ const MyList = () => {
     }));
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      <div className="container mx-auto px-4 pt-24 pb-16">
-        <div className="flex items-center gap-3 mb-8">
-          <div className="h-12 w-12 rounded-xl gradient-brand flex items-center justify-center shadow-glow">
-            <Bookmark className="h-6 w-6 text-white" />
+      <div className="shell gutter pt-28 pb-16">
+        <div className="flex items-center gap-4 mb-10 opacity-0 animate-fade-in-up">
+          <div className="h-12 w-12 rounded-2xl glass flex items-center justify-center text-amber-400">
+            <Bookmark className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-3xl md:text-4xl font-black text-white">My List</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white">
+              My List
+            </h1>
+            <p className="text-sm text-white/55 mt-0.5">
               {items.length} saved {items.length === 1 ? 'title' : 'titles'}
             </p>
           </div>
         </div>
 
         {items.length === 0 ? (
-          <div className="text-center py-20 border border-dashed border-border rounded-2xl">
-            <Bookmark className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Your list is empty</h2>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Tap the <span className="text-primary font-semibold">+</span> button on any movie or
-              show to save it here for later.
+          <div className="glass rounded-3xl text-center py-20 px-6 max-w-2xl mx-auto">
+            <div className="h-14 w-14 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-center mx-auto mb-5 text-white/55">
+              <Bookmark className="h-6 w-6" />
+            </div>
+            <h2 className="text-xl font-bold text-white mb-2">Your list is empty</h2>
+            <p className="text-sm sm:text-base text-white/55 mb-7 max-w-md mx-auto">
+              Tap the <span className="text-amber-400 font-semibold">+</span> button on any movie or
+              series poster to save it here for quick access.
             </p>
-            <Link to="/">
-              <Button className="gradient-brand text-white border-0">Browse Now</Button>
+            <Link to="/" className="capsule-btn capsule-btn-lit px-6">
+              <Play className="h-4 w-4 fill-current" />
+              Browse Catalog
             </Link>
           </div>
         ) : (
           <div className="space-y-12">
             {movies.length > 0 && (
               <section>
-                <h2 className="text-2xl font-bold mb-4 text-white">Movies</h2>
+                <div className="flex items-baseline justify-between mb-4">
+                  <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Movies</h2>
+                  <span className="text-xs text-white/45 font-medium tabular-nums">
+                    {movies.length} {movies.length === 1 ? 'title' : 'titles'}
+                  </span>
+                </div>
                 <MovieGrid movies={movies} mediaType="movie" />
               </section>
             )}
             {tv.length > 0 && (
               <section>
-                <h2 className="text-2xl font-bold mb-4 text-white">TV Shows</h2>
+                <div className="flex items-baseline justify-between mb-4">
+                  <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">TV Shows</h2>
+                  <span className="text-xs text-white/45 font-medium tabular-nums">
+                    {tv.length} {tv.length === 1 ? 'title' : 'titles'}
+                  </span>
+                </div>
                 <MovieGrid movies={tv} mediaType="tv" />
               </section>
             )}

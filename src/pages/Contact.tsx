@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import emailjs from '@emailjs/browser';
 import { Navbar } from '@/components/Navbar';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
@@ -39,9 +38,9 @@ const Contact = () => {
           message,
           time: new Date().toLocaleString(),
         },
-        { publicKey: EMAILJS_PUBLIC_KEY }
+        { publicKey: EMAILJS_PUBLIC_KEY },
       );
-      toast.success('Message sent! We\'ll get back to you soon.');
+      toast.success("Message sent! We'll get back to you soon.");
       setName('');
       setEmail('');
       setSubject('');
@@ -55,27 +54,29 @@ const Contact = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-black">
       <Navbar />
-      
-      <div className="pt-24 pb-12 px-4">
+
+      <div className="shell gutter pt-28 pb-16">
         <div className="max-w-xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-10 animate-fade-in">
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
-              <MessageSquare className="h-8 w-8 text-primary" />
+          <div className="text-center mb-10 opacity-0 animate-fade-in-up">
+            <div className="w-14 h-14 mx-auto mb-4 rounded-2xl glass flex items-center justify-center text-amber-400">
+              <MessageSquare className="h-6 w-6" />
             </div>
-            <h1 className="text-3xl font-bold mb-2">Contact Us</h1>
-            <p className="text-muted-foreground">
-              Have questions or feedback? We'd love to hear from you.
+            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white mb-2">
+              Contact Us
+            </h1>
+            <p className="text-sm sm:text-base text-white/55">
+              Have questions or feedback? Send us a note anytime.
             </p>
           </div>
 
-          {/* Contact Form */}
-          <form onSubmit={handleSubmit} className="space-y-6 animate-fade-in">
-            <div className="bg-card/60 backdrop-blur-xl rounded-2xl border border-border/50 p-6 space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="glass-strong rounded-3xl p-6 sm:p-8 space-y-5">
               <div className="space-y-2">
-                <Label htmlFor="name">Your Name *</Label>
+                <Label htmlFor="name" className="text-white/80 text-xs uppercase tracking-wider">
+                  Your Name *
+                </Label>
                 <Input
                   id="name"
                   placeholder="John Doe"
@@ -83,11 +84,14 @@ const Contact = () => {
                   onChange={(e) => setName(e.target.value)}
                   maxLength={100}
                   required
+                  className="bg-white/[0.04] border-white/12 text-white placeholder:text-white/35 rounded-xl h-11 focus-visible:ring-amber-400/50"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email">Your Email *</Label>
+                <Label htmlFor="email" className="text-white/80 text-xs uppercase tracking-wider">
+                  Your Email *
+                </Label>
                 <Input
                   id="email"
                   type="email"
@@ -96,22 +100,28 @@ const Contact = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   maxLength={255}
                   required
+                  className="bg-white/[0.04] border-white/12 text-white placeholder:text-white/35 rounded-xl h-11 focus-visible:ring-amber-400/50"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="subject">Subject</Label>
+                <Label htmlFor="subject" className="text-white/80 text-xs uppercase tracking-wider">
+                  Subject
+                </Label>
                 <Input
                   id="subject"
                   placeholder="What's this about?"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   maxLength={200}
+                  className="bg-white/[0.04] border-white/12 text-white placeholder:text-white/35 rounded-xl h-11 focus-visible:ring-amber-400/50"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="message">Message *</Label>
+                <Label htmlFor="message" className="text-white/80 text-xs uppercase tracking-wider">
+                  Message *
+                </Label>
                 <Textarea
                   id="message"
                   placeholder="Write your message here..."
@@ -120,25 +130,33 @@ const Contact = () => {
                   rows={5}
                   maxLength={2000}
                   required
+                  className="bg-white/[0.04] border-white/12 text-white placeholder:text-white/35 rounded-xl focus-visible:ring-amber-400/50"
                 />
-                <p className="text-xs text-muted-foreground text-right">
+                <p className="text-xs text-white/40 text-right tabular-nums">
                   {message.length}/2000
                 </p>
               </div>
 
-              <Button type="submit" size="lg" className="w-full gap-2" disabled={sending}>
-                {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              <button
+                type="submit"
+                disabled={sending}
+                className="capsule-btn capsule-btn-lit w-full h-11 justify-center disabled:opacity-60"
+              >
+                {sending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
                 {sending ? 'Sending...' : 'Send Message'}
-              </Button>
+              </button>
             </div>
           </form>
 
-          {/* Direct Email Link */}
           <div className="mt-8 text-center">
-            <p className="text-sm text-muted-foreground mb-2">Or email us directly at</p>
-            <a 
+            <p className="text-sm text-white/50 mb-2">Or email us directly at</p>
+            <a
               href="mailto:cheshanminsara@gmail.com"
-              className="inline-flex items-center gap-2 text-primary hover:underline"
+              className="inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 font-medium transition-colors"
             >
               <Mail className="h-4 w-4" />
               cheshanminsara@gmail.com

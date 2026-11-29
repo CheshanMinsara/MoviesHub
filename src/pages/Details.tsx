@@ -1,28 +1,48 @@
-import { Helmet } from "react-helmet-async";
-import { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/Navbar';
 import { Movie, MovieDetails, Episode, tmdb } from '@/lib/tmdb';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Star, Calendar, Clock, ArrowLeft, Play, Info, Plus, Check, CheckCircle2, Circle } from 'lucide-react';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  Star,
+  Calendar,
+  Clock,
+  Play,
+  Info,
+  Plus,
+  Check,
+  CheckCircle2,
+  Circle,
+  Tag,
+  Film,
+  Share2,
+} from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
 import { useWatchedEpisodes } from '@/hooks/use-watched-episodes';
 import { Recommendations } from '@/components/Recommendations';
 import { InArticleAd } from '@/components/AdSense';
 import { MediaSection } from '@/components/MediaSection';
 import { toast } from 'sonner';
-import { slugify} from '@/lib/utils';
+import { slugify } from '@/lib/utils';
 import { getAverageColor } from '@/lib/colors';
 
-const getVideoUrl = (type: string, id: string, tmdbId: string, server: number, s?: number, e?: number) => {
+const getVideoUrl = (
+  type: string,
+  tmdbId: string,
+  server: number,
+  s?: number,
+  e?: number,
+) => {
   if (server === 2) {
-    return type === 'movie' 
-      ? `https://vidsrcme.ru/embed/movie/${tmdbId}` 
+    return type === 'movie'
+      ? `https://vidsrcme.ru/embed/movie/${tmdbId}`
       : `https://vidsrcme.ru/embed/tv/${tmdbId}/${s}/${e}`;
   }
-  return type === 'movie' 
-    ? `https://vidlink.pro/movie/${tmdbId}` 
+  return type === 'movie'
+    ? `https://vidlink.pro/movie/${tmdbId}`
     : `https://vidlink.pro/tv/${tmdbId}/${s}/${e}`;
 };
 
@@ -30,6 +50,14 @@ export interface CastMember {
   id: number;
   name: string;
   character: string;
+  profile_path: string | null;
+}
+
+export interface CrewMember {
+  id: number;
+  name: string;
+  job: string;
+  department: string;
   profile_path: string | null;
 }
 
@@ -42,50 +70,164 @@ interface WatchHistoryItem extends Movie {
   genres?: { id: number; name: string }[];
 }
 
-const addToWatchHistory = (movie: Movie, mediaType: 'movie' | 'tv', details?: MovieDetails, season?: number, episode?: number) => {
+const addToWatchHistory = (
+  movie: Movie,
+  mediaType: 'movie' | 'tv',
+  details?: MovieDetails,
+  season?: number,
+  episode?: number,
+) => {
   const history = localStorage.getItem('watchHistory');
   let watchHistory: WatchHistoryItem[] = history ? JSON.parse(history) : [];
-  
-  // Remove existing entry for this item
+
   watchHistory = watchHistory.filter((m) => !(m.id === movie.id && m.media_type === mediaType));
-  
-  // Add new entry at the beginning
+
   const historyItem: WatchHistoryItem = {
     ...movie,
     media_type: mediaType,
     lastWatched: new Date().toISOString(),
     runtime: details?.runtime,
     genres: details?.genres,
-    ...(mediaType === 'tv' && { lastSeason: season, lastEpisode: episode })
+    ...(mediaType === 'tv' && { lastSeason: season, lastEpisode: episode }),
   };
-  
+
   watchHistory.unshift(historyItem);
   watchHistory = watchHistory.slice(0, 1000);
   localStorage.setItem('watchHistory', JSON.stringify(watchHistory));
 };
 
+const formatCurrencyCompact = (amount: number) => {
+  if (amount >= 1_000_000_000) return `$${(amount / 1_000_000_000).toFixed(2).replace(/\.00$/, '')} billion`;
+  if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1).replace(/\.0$/, '')} million`;
+  if (amount >= 1_000) return `$${Math.round(amount / 1_000)}K`;
+  return `$${amount.toLocaleString()}`;
+};
+
+const formatFullDate = (dateStr: string) => {
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const getLanguageName = (details: MovieDetails) => {
+  if (details.spoken_languages && details.spoken_languages.length > 0) {
+    const primary =
+      details.spoken_languages.find((l) => l.iso_639_1 === details.original_language) ||
+      details.spoken_languages[0];
+    if (primary.english_name || primary.name) {
+      return primary.english_name || primary.name;
+    }
+  }
+  if (details.original_language) {
+    try {
+      const displayNames = new Intl.DisplayNames(['en'], { type: 'language' });
+      return displayNames.of(details.original_language) || details.original_language.toUpperCase();
+    } catch {
+      return details.original_language.toUpperCase();
+    }
+  }
+  return '';
+};
+
+const getCertification = (details: MovieDetails, type: 'movie' | 'tv') => {
+  if (type === 'movie' && details.release_dates?.results) {
+    const us = details.release_dates.results.find((r) => r.iso_3166_1 === 'US');
+    const usCert = us?.release_dates.find((d) => d.certification?.trim())?.certification;
+    if (usCert) return usCert;
+    for (const country of details.release_dates.results) {
+      const cert = country.release_dates.find((d) => d.certification?.trim())?.certification;
+      if (cert) return cert;
+    }
+  }
+  if (type === 'tv' && details.content_ratings?.results) {
+    const us = details.content_ratings.results.find((r) => r.iso_3166_1 === 'US');
+    if (us?.rating) return us.rating;
+    const any = details.content_ratings.results.find((r) => r.rating?.trim());
+    if (any?.rating) return any.rating;
+  }
+  return '';
+};
+
+const KEY_CREW_JOBS = [
+  'Director',
+  'Screenplay',
+  'Writer',
+  'Story',
+  'Producer',
+  'Executive Producer',
+  'Original Music Composer',
+  'Music',
+  'Director of Photography',
+  'Cinematography',
+  'Editor',
+  'Production Design',
+  'Costume Design',
+  'Casting',
+];
+
 const Details = () => {
   const { type, id, slug } = useParams<{ type: 'movie' | 'tv'; id: string; slug: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [details, setDetails] = useState<MovieDetails | null>(null);
   const [cast, setCast] = useState<CastMember[]>([]);
+  const [crew, setCrew] = useState<CrewMember[]>([]);
+  const [titleLogoPath, setTitleLogoPath] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [showPlayer, setShowPlayer] = useState(false);
+  const [trailerDialogOpen, setTrailerDialogOpen] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true);
-  const [selectedServer, setSelectedServer] = useState(1);
+  const [selectedServer, setSelectedServer] = useState<1 | 2>(1);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
+  const [userRating, setUserRating] = useState<number>(0);
+  const [hoverRating, setHoverRating] = useState<number>(0);
   const trailerIframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
-  const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(type === 'tv' && id ? parseInt(id) : undefined);
+  const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(
+    type === 'tv' && id ? parseInt(id) : undefined,
+  );
 
-  const [dominantColor, setDominantColor] = useState<string>('transparent');
+  const [ambientRgb, setAmbientRgb] = useState<[number, number, number] | null>(null);
+
+  // Load saved personal rating for this title
+  useEffect(() => {
+    if (!type || !id) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem('userRatings') || '{}');
+      setUserRating(Number(saved[`${type}:${id}`]) || 0);
+    } catch {
+      setUserRating(0);
+    }
+  }, [type, id]);
+
+  const handleSetRating = (stars: number) => {
+    if (!type || !id) return;
+    const next = userRating === stars ? 0 : stars;
+    setUserRating(next);
+    try {
+      const saved = JSON.parse(localStorage.getItem('userRatings') || '{}');
+      if (next === 0) {
+        delete saved[`${type}:${id}`];
+      } else {
+        saved[`${type}:${id}`] = next;
+      }
+      localStorage.setItem('userRatings', JSON.stringify(saved));
+      toast(next ? `Rated ${next} out of 5 stars` : 'Rating cleared');
+    } catch {
+      // Ignore storage failures
+    }
+  };
 
   // Listen to YouTube embed messages with enablejsapi=1 to know when playback actually starts & loop seamlessly
   useEffect(() => {
@@ -103,23 +245,26 @@ const Details = () => {
           }
 
           if (state === 1) {
-            // PLAYING
             setIsTrailerPlaying(true);
           } else if (state === 0 || state === 2 || state === 3) {
-            // ENDED, PAUSED, or BUFFERING -> Hide iframe to prevent YouTube UI artifacts (pause button, spinner)
             setIsTrailerPlaying(false);
           }
 
-          // 0 = ENDED -> loop video without needing playlist parameter
           if (state === 0) {
             if (trailerIframeRef.current?.contentWindow) {
-              trailerIframeRef.current.contentWindow.postMessage('{"event":"command","func":"seekTo","args":[0,true]}', '*');
-              trailerIframeRef.current.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+              trailerIframeRef.current.contentWindow.postMessage(
+                '{"event":"command","func":"seekTo","args":[0,true]}',
+                '*',
+              );
+              trailerIframeRef.current.contentWindow.postMessage(
+                '{"event":"command","func":"playVideo","args":""}',
+                '*',
+              );
             }
           }
         }
       } catch {
-        // Safe to ignore non-JSON messages
+        // Ignore non-JSON messages
       }
     };
 
@@ -128,25 +273,19 @@ const Details = () => {
   }, [trailerKey]);
 
   const handleTrailerLoad = () => {
-    // Notify YouTube iframe to emit state change events
     if (trailerIframeRef.current?.contentWindow) {
       trailerIframeRef.current.contentWindow.postMessage('{"event":"listening","id":1}', '*');
     }
-    // We intentionally removed the blind setTimeout fallback here.
-    // If YouTube blocks the video (e.g., bot check), it won't emit a PLAYING event,
-    // and the trailer will safely remain invisible at opacity-0.
   };
 
   useEffect(() => {
     if (details?.backdrop_path) {
       const bgUrl = tmdb.getBackdropUrl(details.backdrop_path);
-      getAverageColor(bgUrl).then(color => {
-        if (color) {
-          setDominantColor(`rgb(${color[0]}, ${color[1]}, ${color[2]})`);
-        } else {
-          setDominantColor('transparent');
-        }
+      getAverageColor(bgUrl).then((color) => {
+        setAmbientRgb(color);
       });
+    } else {
+      setAmbientRgb(null);
     }
   }, [details?.backdrop_path]);
 
@@ -168,35 +307,70 @@ const Details = () => {
     });
   };
 
+  const handleShare = async () => {
+    const shareTitle = details?.title || details?.name || 'MoviesHubSL';
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: shareTitle, url });
+        return;
+      } catch {
+        // User cancelled or share failed; fall back to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Link copied to clipboard');
+    } catch {
+      toast.error('Could not copy link');
+    }
+  };
+
   useEffect(() => {
     const fetchDetails = async () => {
       if (!type || !id) return;
-      
+
       try {
         setIsLoading(true);
         setShowPlayer(false);
         setIsTrailerPlaying(false);
         setTrailerKey(null);
-        const [data, creditsData, videosData] = await Promise.all([
-          tmdb.getDetails(type, parseInt(id)),
-          tmdb.getCredits(type, parseInt(id)),
-          tmdb.getVideos(type, parseInt(id)).catch(() => [])
+        setTitleLogoPath(null);
+        const numId = parseInt(id);
+        const [data, creditsData, videosData, imagesData] = await Promise.all([
+          tmdb.getDetails(type, numId),
+          tmdb.getCredits(type, numId),
+          tmdb.getVideos(type, numId).catch(() => []),
+          tmdb.getImages(type, numId).catch(() => ({ posters: [], backdrops: [], logos: [] })),
         ]);
         setDetails(data);
         setCast(creditsData.cast);
-        
-        const trailer = videosData.find((v: { type: string; site: string; key: string }) => v.type === 'Trailer' && v.site === 'YouTube') || videosData.find((v: { site: string; key: string }) => v.site === 'YouTube');
+        setCrew(creditsData.crew || []);
+
+        const logos = imagesData.logos || [];
+        const preferredLogo =
+          logos.find((l) => l.iso_639_1 === 'en') ||
+          logos.find((l) => !l.iso_639_1) ||
+          logos[0];
+        setTitleLogoPath(preferredLogo ? preferredLogo.file_path : null);
+
+        const trailer =
+          videosData.find(
+            (v: { type: string; site: string; key: string }) =>
+              v.type === 'Trailer' && v.site === 'YouTube',
+          ) || videosData.find((v: { site: string; key: string }) => v.site === 'YouTube');
         setTrailerKey(trailer ? trailer.key : null);
 
         const expectedSlug = slugify(data.title || data.name);
         if (slug !== expectedSlug) {
-          navigate(`/${type}/${id}/${expectedSlug}`, { replace: true });
+          const query = searchParams.get('play') ? '?play=1' : '';
+          navigate(`/${type}/${id}/${expectedSlug}${query}`, { replace: true });
         }
-        
+
         if (type === 'tv' && data.number_of_seasons) {
           setSelectedSeason(1);
           setSelectedEpisode(1);
-          const seasonData = await tmdb.getSeasonDetails(parseInt(id), 1);
+          const seasonData = await tmdb.getSeasonDetails(numId, 1);
           setEpisodes(seasonData.episodes);
         }
       } catch (error) {
@@ -207,12 +381,12 @@ const Details = () => {
     };
 
     fetchDetails();
-  }, [type, id, slug, navigate]);
+  }, [type, id, slug, navigate, searchParams]);
 
   useEffect(() => {
     const fetchEpisodes = async () => {
       if (type !== 'tv' || !id) return;
-      
+
       setLoadingEpisodes(true);
       try {
         const seasonData = await tmdb.getSeasonDetails(parseInt(id), selectedSeason);
@@ -229,27 +403,46 @@ const Details = () => {
     }
   }, [selectedSeason, type, id]);
 
-  const handleWatchNow = () => {
-    if (details) {
-      const movie: Movie = {
-        id: details.id,
-        title: details.title || details.name,
-        poster_path: details.poster_path,
-        overview: details.overview,
-        backdrop_path: details.backdrop_path,
-        vote_average: details.vote_average,
-      };
-      addToWatchHistory(movie, type as 'movie' | 'tv', details, type === 'tv' ? selectedSeason : undefined, type === 'tv' ? selectedEpisode : undefined);
-      if (type === 'tv') {
-        markWatched(selectedSeason, selectedEpisode);
+  const handleWatchNow = useCallback(
+    (serverOverride?: 1 | 2) => {
+      if (serverOverride) {
+        setSelectedServer(serverOverride);
+        setPlayerLoading(true);
       }
+      if (details) {
+        const movie: Movie = {
+          id: details.id,
+          title: details.title || details.name,
+          poster_path: details.poster_path,
+          overview: details.overview,
+          backdrop_path: details.backdrop_path,
+          vote_average: details.vote_average,
+        };
+        addToWatchHistory(
+          movie,
+          type as 'movie' | 'tv',
+          details,
+          type === 'tv' ? selectedSeason : undefined,
+          type === 'tv' ? selectedEpisode : undefined,
+        );
+        if (type === 'tv') {
+          markWatched(selectedSeason, selectedEpisode);
+        }
+      }
+      setShowPlayer(true);
+      setTimeout(() => {
+        playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
+    },
+    [details, type, selectedSeason, selectedEpisode, markWatched],
+  );
+
+  // Auto-open player if navigated with ?play=1 from Hero Play button
+  useEffect(() => {
+    if (!isLoading && details && searchParams.get('play') === '1' && !showPlayer) {
+      handleWatchNow();
     }
-    setShowPlayer(true);
-    // Smoothly scroll to the player so the user sees it start
-    setTimeout(() => {
-      playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 100);
-  };
+  }, [isLoading, details, searchParams, showPlayer, handleWatchNow]);
 
   // Update history when episode changes for TV shows
   useEffect(() => {
@@ -271,59 +464,70 @@ const Details = () => {
     if (showPlayer) setPlayerLoading(true);
   }, [selectedSeason, selectedEpisode, showPlayer]);
 
+  // Build grouped crew list & role lookups for the Flicx cover credits grid + circular Crew row
+  const { groupedCrew, crewByRole } = useMemo(() => {
+    const namesForJobs = (jobs: string[]) => {
+      const seen = new Set<string>();
+      return crew
+        .filter((c) => jobs.includes(c.job))
+        .map((c) => c.name)
+        .filter((name) => {
+          if (seen.has(name)) return false;
+          seen.add(name);
+          return true;
+        })
+        .slice(0, 3);
+    };
+
+    const byId = new Map<number, { id: number; name: string; profile_path: string | null; jobs: string[] }>();
+    const prioritized = [...crew].sort((a, b) => {
+      const ia = KEY_CREW_JOBS.indexOf(a.job);
+      const ib = KEY_CREW_JOBS.indexOf(b.job);
+      return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+    });
+
+    for (const member of prioritized) {
+      if (!KEY_CREW_JOBS.includes(member.job)) continue;
+      const existing = byId.get(member.id);
+      if (existing) {
+        if (!existing.jobs.includes(member.job)) existing.jobs.push(member.job);
+      } else {
+        byId.set(member.id, {
+          id: member.id,
+          name: member.name,
+          profile_path: member.profile_path,
+          jobs: [member.job],
+        });
+      }
+    }
+
+    return {
+      groupedCrew: Array.from(byId.values()).slice(0, 14),
+      crewByRole: {
+        directors: namesForJobs(['Director']),
+        writers: namesForJobs(['Screenplay', 'Writer', 'Story']),
+        producers: namesForJobs(['Producer']),
+        music: namesForJobs(['Original Music Composer', 'Music']),
+        cinematography: namesForJobs(['Director of Photography', 'Cinematography']),
+        editors: namesForJobs(['Editor']),
+        productionDesign: namesForJobs(['Production Design']),
+        costumes: namesForJobs(['Costume Design']),
+        casting: namesForJobs(['Casting']),
+      },
+    };
+  }, [crew]);
 
   if (isLoading) {
     return (
-    <div className="min-h-screen bg-background pb-20">
-      
-      
+      <div className="min-h-screen bg-black pb-20">
         <Navbar />
-        <div className="pt-16">
-          {/* Skeleton Backdrop */}
-          <div className="relative h-[70vh] overflow-hidden">
-            <div className="w-full h-full bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer" />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/70 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
-
-            <div className="absolute bottom-0 left-0 right-0 container mx-auto px-4 pb-8">
-              <div className="h-10 w-24 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded mb-4" />
-              <div className="max-w-4xl space-y-4">
-                <div className="h-16 w-3/4 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                <div className="flex gap-4">
-                  <div className="h-6 w-16 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                  <div className="h-6 w-20 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                  <div className="h-6 w-24 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <div className="h-8 w-20 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded-full" />
-                  <div className="h-8 w-24 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded-full" />
-                  <div className="h-8 w-16 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded-full" />
-                </div>
-                <div className="space-y-2">
-                  <div className="h-5 w-full bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                  <div className="h-5 w-5/6 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                  <div className="h-5 w-4/6 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                </div>
-                <div className="flex flex-wrap gap-2 pt-2">
-                  <div className="h-11 w-36 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded-md" />
-                  <div className="h-11 w-36 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded-md" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Skeleton Cast */}
-          <div className="container mx-auto px-4 py-8">
-            <div className="h-8 w-32 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded mb-6" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="flex flex-col items-center">
-                  <div className="w-24 h-24 rounded-full bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer mb-2" />
-                  <div className="h-4 w-20 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded mb-1" />
-                  <div className="h-3 w-16 bg-gradient-to-r from-muted via-primary/5 to-muted bg-[length:200%_100%] animate-shimmer rounded" />
-                </div>
-              ))}
-            </div>
+        <div className="relative h-[78vh] min-h-[540px] overflow-hidden bg-black">
+          <div className="w-full h-full bg-white/[0.04] animate-pulse" />
+          <div className="hero-scrim" />
+          <div className="absolute bottom-0 left-0 right-0 shell gutter pb-10 space-y-4">
+            <div className="h-14 w-2/3 max-w-xl rounded-xl bg-white/10 animate-pulse" />
+            <div className="h-5 w-80 rounded-full bg-white/10 animate-pulse" />
+            <div className="h-12 w-72 rounded-full bg-white/10 animate-pulse" />
           </div>
         </div>
       </div>
@@ -332,10 +536,10 @@ const Details = () => {
 
   if (!details) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-black">
         <Navbar />
-        <div className="pt-24 container mx-auto px-4">
-          <p className="text-center text-xl text-muted-foreground">Content not found</p>
+        <div className="pt-32 shell gutter text-center">
+          <p className="text-xl text-white/70">Content not found</p>
         </div>
       </div>
     );
@@ -343,31 +547,104 @@ const Details = () => {
 
   const title = details.title || details.name;
   const releaseDate = details.release_date || details.first_air_date;
-    const runtime = details.runtime || (details.number_of_episodes ? details.number_of_episodes * 45 : 0);
+  const runtime = details.runtime || 0;
+  const videoUrl = getVideoUrl(type!, id!, selectedServer, selectedSeason, selectedEpisode);
+  const certification = getCertification(details, type || 'movie');
+  const languageName = getLanguageName(details);
+  const countriesText = details.production_countries?.map((c) => c.name).slice(0, 3).join(', ');
+  const studiosText = details.production_companies?.map((c) => c.name).slice(0, 3).join(', ');
+  const genresText = details.genres.map((g) => g.name).join(', ');
+  const creatorsList =
+    type === 'tv' && details.created_by && details.created_by.length > 0
+      ? details.created_by.map((c) => c.name)
+      : crewByRole.directors;
 
-  const videoUrl = getVideoUrl(type!, id!, id!, selectedServer, selectedSeason, selectedEpisode);
+  const boxOfficeMultiple =
+    details.budget && details.revenue && details.budget > 0 && details.revenue > details.budget
+      ? (details.revenue / details.budget).toFixed(1)
+      : null;
 
-  const seasons = details.seasons?.filter(s => s.season_number > 0) || 
-    Array.from({ length: details.number_of_seasons || 0 }, (_, i) => ({ 
-      season_number: i + 1, 
+  const seasons =
+    details.seasons?.filter((s) => s.season_number > 0) ||
+    Array.from({ length: details.number_of_seasons || 0 }, (_, i) => ({
+      season_number: i + 1,
       name: `Season ${i + 1}`,
       id: i + 1,
-      episode_count: 0
+      episode_count: 0,
     }));
 
+  const ambientStyle = ambientRgb
+    ? {
+        backgroundImage: `radial-gradient(ellipse 90% 55% at 50% 0%, rgba(${ambientRgb[0]}, ${ambientRgb[1]}, ${ambientRgb[2]}, 0.24) 0%, transparent 65%)`,
+      }
+    : undefined;
+
+  const metadataGridItems: {
+    label: string;
+    value?: string;
+    isHighlight?: boolean;
+    badge?: string;
+    greenPill?: string;
+  }[] = [
+    {
+      label: type === 'tv' && details.created_by?.length ? 'CREATED BY' : 'DIRECTED BY',
+      value: creatorsList.join(', '),
+      isHighlight: true,
+    },
+    { label: 'WRITTEN BY', value: crewByRole.writers.join(', '), isHighlight: true },
+    { label: 'PRODUCED BY', value: crewByRole.producers.join(', '), isHighlight: true },
+    { label: 'MUSIC BY', value: crewByRole.music.join(', '), isHighlight: true },
+    { label: 'CINEMATOGRAPHY', value: crewByRole.cinematography.join(', '), isHighlight: true },
+    { label: 'EDITED BY', value: crewByRole.editors.join(', '), isHighlight: true },
+    { label: 'PRODUCTION DESIGN', value: crewByRole.productionDesign.join(', '), isHighlight: true },
+    { label: 'COSTUMES', value: crewByRole.costumes.join(', '), isHighlight: true },
+    {
+      label: crewByRole.casting.length > 0 ? 'CASTING' : 'STATUS',
+      value: crewByRole.casting.length > 0 ? crewByRole.casting.join(', ') : details.status,
+      isHighlight: crewByRole.casting.length > 0,
+    },
+    { label: 'RELEASED', value: releaseDate ? formatFullDate(releaseDate) : '' },
+    {
+      label: 'RUNNING TIME',
+      value:
+        runtime > 0
+          ? `${Math.floor(runtime / 60)}h ${runtime % 60}m`
+          : details.number_of_episodes
+            ? `${details.number_of_episodes} episodes`
+            : '',
+    },
+    { label: 'RATED', badge: certification },
+    { label: 'GENRES', value: genresText },
+    { label: 'COUNTRIES', value: countriesText },
+    { label: 'LANGUAGE', value: languageName },
+    { label: 'STUDIOS', value: studiosText, isHighlight: true },
+    ...(details.budget && details.budget > 0
+      ? [{ label: 'BUDGET', value: formatCurrencyCompact(details.budget) }]
+      : []),
+    ...(details.revenue && details.revenue > 0
+      ? [
+          {
+            label: 'BOX OFFICE',
+            value: formatCurrencyCompact(details.revenue),
+            greenPill: boxOfficeMultiple ? `${boxOfficeMultiple}x its budget` : undefined,
+          },
+        ]
+      : []),
+  ].filter((item) => Boolean(item.value || item.badge));
+
   return (
-    <div 
-      className="min-h-screen bg-background animate-fade-in transition-colors duration-1000"
-      style={{
-        backgroundImage: dominantColor !== 'transparent' ? `radial-gradient(circle at 50% 0%, ${dominantColor.replace('rgb', 'rgba').replace(')', ', 0.15)')} 0%, transparent 60%)` : undefined
-      }}
+    <div
+      className="min-h-screen bg-black transition-colors duration-1000"
+      style={ambientStyle}
     >
-      <Helmet><title>{title} - MoviesHub</title></Helmet>
+      <Helmet>
+        <title>{title} - MoviesHubSL</title>
+      </Helmet>
       <Navbar />
-      <div className="pt-16 relative z-0">
-        {/* Backdrop */}
-        <div className="relative h-[70vh] w-full overflow-hidden bg-black">
-          {/* Always display high-res backdrop image as solid base so there is never a black screen */}
+
+      <div className="relative z-0">
+        {/* Hero Backdrop Stage (matching Flicx Cover View) */}
+        <div className="hero-stage grain relative h-[74vh] min-h-[520px] md:h-[78vh] max-h-[760px] w-full bg-black">
           <img
             src={tmdb.getBackdropUrl(details.backdrop_path)}
             alt={title}
@@ -377,9 +654,13 @@ const Details = () => {
             referrerPolicy="no-referrer"
           />
 
-          {/* Background Trailer Video: hidden with opacity-0 while loading/buffering, crossfades in smoothly once actually playing */}
+          {/* Background Trailer Video: opacity-0 while buffering/paused, fades in once PLAYING */}
           {trailerKey && !showPlayer && (
-            <div className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[135vh] aspect-video pointer-events-none transition-opacity ${isTrailerPlaying ? 'opacity-100 duration-1000' : 'opacity-0 duration-0'}`}>
+            <div
+              className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full min-w-[135vh] aspect-video pointer-events-none transition-opacity ${
+                isTrailerPlaying ? 'opacity-100 duration-1000' : 'opacity-0 duration-0'
+              }`}
+            >
               <iframe
                 ref={trailerIframeRef}
                 src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&playsinline=1&enablejsapi=1`}
@@ -391,168 +672,193 @@ const Details = () => {
               />
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-r from-background via-background/40 to-transparent w-full md:w-3/4" />
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
 
-          <div className="absolute bottom-0 left-0 right-0 container mx-auto px-4 pb-8">
-            <Link to={type === 'movie' ? '/movies' : '/series'}>
-              <Button variant="ghost" className="gap-2 mb-4">
-                <ArrowLeft className="h-4 w-4" />
-                Back
-              </Button>
-            </Link>
+          <div className="hero-scrim" aria-hidden="true" />
 
-            <div className="max-w-4xl">
-              <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold mb-4 leading-tight">{title}</h1>
-              
-              <div className="flex flex-wrap items-center gap-4 text-sm mb-4">
-                <div className="flex items-center gap-1">
-                  <Star className="h-4 w-4 text-accent fill-accent" />
-                  <span className="font-semibold">{details.vote_average.toFixed(1)}</span>
+          {/* Lower-Left Title Logo / Heading, Facts Strip & Twin Capsules */}
+          <div className="absolute inset-x-0 bottom-0 z-[5] shell gutter pb-8 md:pb-12">
+            <div className="max-w-3xl">
+              {titleLogoPath ? (
+                <div className="mb-4">
+                  <h1 className="sr-only">{title}</h1>
+                  <img
+                    src={tmdb.getImageUrl(titleLogoPath, 'w780')}
+                    alt={title}
+                    className="max-h-[72px] sm:max-h-[96px] md:max-h-[116px] max-w-[min(82vw,430px)] w-auto object-contain object-left drop-shadow-[0_10px_28px_rgba(0,0,0,0.88)]"
+                    referrerPolicy="no-referrer"
+                  />
                 </div>
+              ) : (
+                <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold mb-4 leading-[1.04] tracking-tight text-white text-shadow-hero text-balance">
+                  {title}
+                </h1>
+              )}
+
+              {/* Facts Metadata Strip */}
+              <ul className="facts mb-5">
+                {details.vote_average > 0 && (
+                  <li className="fact text-white font-semibold">
+                    <Star className="fact-icon text-amber-400 fill-amber-400" />
+                    <span>{details.vote_average.toFixed(1)}</span>
+                  </li>
+                )}
+
                 {releaseDate && (
-                  <div className="flex items-center gap-1">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                  <li className="fact">
+                    <Calendar className="fact-icon" />
                     <span>{new Date(releaseDate).getFullYear()}</span>
-                  </div>
+                  </li>
                 )}
-                
+
                 {runtime > 0 && type === 'movie' && (
-                  <div className="flex items-center gap-1">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <span>{Math.floor(runtime / 60)}h {runtime % 60}m</span>
-                  </div>
+                  <li className="fact">
+                    <Clock className="fact-icon" />
+                    <span>
+                      {Math.floor(runtime / 60)}h {runtime % 60}m
+                    </span>
+                  </li>
                 )}
+
                 {type === 'tv' && details.number_of_seasons && (
-                  <span className="text-muted-foreground">{details.number_of_seasons} Season{details.number_of_seasons > 1 ? 's' : ''}</span>
+                  <li className="fact">
+                    <Clock className="fact-icon" />
+                    <span>
+                      {details.number_of_seasons} Season{details.number_of_seasons > 1 ? 's' : ''}
+                    </span>
+                  </li>
                 )}
-              </div>
 
-              <div className="flex flex-wrap gap-2 mb-6">
-                {details.genres.map((genre) => (
-                  <span
-                    key={genre.id}
-                    className="px-3 py-1 bg-secondary rounded-full text-xs font-medium"
+                {certification && <li className="fact-badge">{certification}</li>}
+
+                {details.genres.length > 0 && (
+                  <li className="fact">
+                    <Tag className="fact-icon" />
+                    <span className="flex items-center flex-wrap gap-2">
+                      {details.genres.map((g, idx) => (
+                        <span key={g.id} className="flex items-center gap-2">
+                          {idx > 0 && (
+                            <span aria-hidden="true" className="size-[3px] rounded-full bg-white/40" />
+                          )}
+                          <span>{g.name}</span>
+                        </span>
+                      ))}
+                    </span>
+                  </li>
+                )}
+              </ul>
+
+              {/* Twin Glass Capsules: [ Play | Trailer ] and [ + | Share ] */}
+              <div className="hero-actions !mt-0">
+                <div className="capsule">
+                  <button
+                    type="button"
+                    onClick={() => handleWatchNow()}
+                    className="capsule-btn capsule-btn-text !h-10 bg-white text-black hover:bg-white/90 hover:text-black shadow-[0_6px_20px_rgba(255,255,255,0.2)]"
                   >
-                    {genre.name}
-                  </span>
-                ))}
-              </div>
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>Play</span>
+                  </button>
 
-              <p className="text-lg text-muted-foreground mb-6 max-w-3xl line-clamp-3">
-                {details.overview}
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  size="lg"
-                  onClick={handleWatchNow}
-                  className="gap-2 gradient-brand text-white shadow-glow border-0 hover:scale-105 transition-transform duration-300"
-                >
-                  <Play className="h-5 w-5 fill-current" />
-                  Watch Now
-                </Button>
-                <Button
-                  size="lg"
-                  variant="outline"
-                  onClick={handleListToggle}
-                  className="gap-2 border-primary/40 bg-background/40 backdrop-blur-sm hover:bg-primary/10 hover:border-primary hover:scale-105 transition-all duration-300"
-                >
-                  {isMovieInList ? (
-                    <>
-                      <Check className="h-5 w-5 text-primary" />
-                      In List
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-5 w-5" />
-                      Add to List
-                    </>
+                  {trailerKey && (
+                    <button
+                      type="button"
+                      onClick={() => setTrailerDialogOpen(true)}
+                      className="capsule-btn capsule-btn-text !h-10"
+                    >
+                      <Film className="h-4 w-4" />
+                      <span>Trailer</span>
+                    </button>
                   )}
-                </Button>
+                </div>
+
+                <div className="capsule">
+                  <button
+                    type="button"
+                    onClick={handleListToggle}
+                    aria-pressed={isMovieInList}
+                    aria-label={isMovieInList ? 'Remove from My List' : 'Add to My List'}
+                    title={isMovieInList ? 'In My List' : 'Add to My List'}
+                    className="capsule-btn !h-10 !min-w-[2.5rem] !px-2.5"
+                  >
+                    {isMovieInList ? (
+                      <Check className="h-4 w-4 text-amber-400" />
+                    ) : (
+                      <Plus className="h-4 w-4" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    aria-label="Share"
+                    title="Share"
+                    className="capsule-btn !h-10 !min-w-[2.5rem] !px-2.5"
+                  >
+                    <Share2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Cast Section */}
-        {cast.length > 0 && (
-          <div className="container mx-auto px-4 py-8">
-            <h3 className="text-2xl font-bold mb-6 flex items-center gap-2">
-              <span aria-hidden>🎭</span> Top Cast
-            </h3>
-            <div className="flex gap-3 overflow-x-auto hide-scrollbar pb-2 snap-x-mandatory">
-              {cast.slice(0, 20).map((member) => (
-                <div
-                  key={member.id}
-                  className="flex-none flex items-center gap-3 bg-card border border-border rounded-full pl-1 pr-4 py-1 hover:border-primary/50 transition-colors snap-start"
-                >
-                  <div className="w-10 h-10 rounded-full overflow-hidden bg-secondary shrink-0">
-                    {member.profile_path ? (
-                      <img
-                        src={tmdb.getProfileUrl(member.profile_path)}
-                        alt={member.name}
-                        className="w-full h-full object-cover"
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">
-                        👤
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-semibold text-sm truncate max-w-[140px]">{member.name}</p>
-                    <p className="text-xs text-muted-foreground truncate max-w-[140px]">{member.character}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Video Player & Episode Picker */}
+        {/* Video Player & Episode Picker (ONLY Server 1 & Server 2) */}
         {showPlayer && (
-          <div ref={playerRef} className="container mx-auto px-4 py-12 scroll-mt-20">
-            {/* Reminder: try another server if current one fails */}
-            <div className="mb-4 flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 px-4 py-3 text-sm">
-              <Info className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-              <p className="text-foreground/90">
-                Video not loading or playing? Try switching to <span className="font-semibold text-primary">Server 2</span> below.
+          <div ref={playerRef} className="shell gutter pt-8 pb-6 scroll-mt-24">
+            <div className="glass mb-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
+              <Info className="h-4 w-4 text-primary shrink-0" />
+              <p className="text-white/80">
+                Stream not loading? Switch between{' '}
+                <span className="font-semibold text-primary">Server 1</span> and{' '}
+                <span className="font-semibold text-primary">Server 2</span> below.
               </p>
             </div>
 
-            {/* Server Selector */}
-            <div className="flex flex-wrap gap-4 mb-6">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">Server:</span>
-                <div className="flex gap-2">
-                  <Button
-                    variant={selectedServer === 1 ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => { setSelectedServer(1); setPlayerLoading(true); }}
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-white/55">
+                  Server
+                </span>
+                <div className="capsule capsule-sm">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedServer(1);
+                      setPlayerLoading(true);
+                    }}
+                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
+                      selectedServer === 1 ? 'capsule-btn-lit' : ''
+                    }`}
                   >
                     Server 1
-                  </Button>
-                  <Button
-                    variant={selectedServer === 2 ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => { setSelectedServer(2); setPlayerLoading(true); }}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedServer(2);
+                      setPlayerLoading(true);
+                    }}
+                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
+                      selectedServer === 2 ? 'capsule-btn-lit' : ''
+                    }`}
                   >
                     Server 2
-                  </Button>
+                  </button>
                 </div>
               </div>
 
-              {/* Episode Picker for TV Shows */}
               {type === 'tv' && seasons.length > 0 && (
-                <>
-                  <Select value={selectedSeason.toString()} onValueChange={(v) => { setSelectedSeason(parseInt(v)); setSelectedEpisode(1); }}>
-                    <SelectTrigger className="w-40">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Select
+                    value={selectedSeason.toString()}
+                    onValueChange={(v) => {
+                      setSelectedSeason(parseInt(v));
+                      setSelectedEpisode(1);
+                    }}
+                  >
+                    <SelectTrigger className="w-40 rounded-full glass border-white/12 text-white h-10 px-4">
                       <SelectValue placeholder="Season" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="glass-strong border-white/15 rounded-2xl">
                       {seasons.map((season) => (
                         <SelectItem key={season.season_number} value={season.season_number.toString()}>
                           {season.name}
@@ -561,31 +867,31 @@ const Details = () => {
                     </SelectContent>
                   </Select>
 
-                  <Select 
-                    value={selectedEpisode.toString()} 
+                  <Select
+                    value={selectedEpisode.toString()}
                     onValueChange={(v) => setSelectedEpisode(parseInt(v))}
                   >
-                    <SelectTrigger className="w-48">
+                    <SelectTrigger className="w-52 rounded-full glass border-white/12 text-white h-10 px-4">
                       <SelectValue placeholder="Episode" />
                     </SelectTrigger>
-                    <SelectContent>
+                    <SelectContent className="glass-strong border-white/15 rounded-2xl">
                       {episodes.map((ep) => (
                         <SelectItem key={ep.episode_number} value={ep.episode_number.toString()}>
-                          Ep {ep.episode_number}: {ep.name?.slice(0, 20)}{ep.name?.length > 20 ? '...' : ''}
+                          Ep {ep.episode_number}: {ep.name?.slice(0, 20)}
+                          {ep.name?.length > 20 ? '...' : ''}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                </>
+                </div>
               )}
             </div>
 
-
             <div className="max-w-5xl mx-auto">
-              <div className="relative w-full aspect-video rounded-none md:rounded-lg overflow-hidden shadow-glow bg-black">
+              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-black">
                 {playerLoading && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
-                    <div className="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
+                    <div className="w-11 h-11 border-4 border-primary/25 border-t-primary rounded-full animate-spin" />
                   </div>
                 )}
                 <iframe
@@ -600,95 +906,332 @@ const Details = () => {
               </div>
             </div>
 
-            {type === 'tv' && episodes.length > 0 && (
+            {type === 'tv' && (
               <div className="mt-8">
-                <h3 className="text-xl font-semibold mb-4">Episodes</h3>
-                <div className="grid gap-3">
-                  {episodes.map((ep) => {
-                    const watched = isWatched(selectedSeason, ep.episode_number);
-                    return (
-                      <div
-                        key={ep.episode_number}
-                        className={`flex items-center gap-2 pr-2 rounded-lg transition-colors ${
-                          selectedEpisode === ep.episode_number 
-                            ? 'bg-primary/20 border border-primary' 
-                            : 'bg-secondary/50 hover:bg-secondary'
-                        }`}
-                      >
-                        <button
-                          onClick={() => setSelectedEpisode(ep.episode_number)}
-                          className="flex items-center gap-4 flex-1 p-3 text-left"
-                        >
-                          <span className="text-sm font-medium text-muted-foreground w-8 shrink-0">
-                            {ep.episode_number}
-                          </span>
-                          <div className="flex-1 min-w-0">
-                            <p className={`font-medium truncate ${watched ? 'text-muted-foreground line-through decoration-1' : ''}`}>{ep.name}</p>
-                            {ep.overview && (
-                              <p className="text-sm text-muted-foreground line-clamp-1">{ep.overview}</p>
-                            )}
+                <h3 className="text-section font-semibold text-white/95 mb-4">Episodes</h3>
+                {loadingEpisodes ? (
+                  <div className="space-y-2.5">
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <div key={i} className="h-16 rounded-2xl bg-white/[0.05] animate-pulse" />
+                    ))}
+                  </div>
+                ) : (
+                  episodes.length > 0 && (
+                    <div className="grid gap-2.5">
+                      {episodes.map((ep) => {
+                        const watched = isWatched(selectedSeason, ep.episode_number);
+                        const isSelected = selectedEpisode === ep.episode_number;
+                        return (
+                          <div
+                            key={ep.episode_number}
+                            className={`flex items-center gap-2 pr-2 rounded-2xl border transition-smooth ${
+                              isSelected
+                                ? 'bg-primary/12 border-primary/45'
+                                : 'glass border-white/10 hover:bg-white/[0.08]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEpisode(ep.episode_number)}
+                              className="flex items-center gap-4 flex-1 p-3.5 text-left"
+                            >
+                              <span className="text-sm font-semibold text-white/50 w-8 shrink-0 tabular-nums">
+                                {ep.episode_number}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <p
+                                  className={`font-semibold text-sm truncate ${
+                                    watched ? 'text-white/45 line-through decoration-1' : 'text-white'
+                                  }`}
+                                >
+                                  {ep.name}
+                                </p>
+                                {ep.overview && (
+                                  <p className="text-xs text-white/55 line-clamp-1 mt-0.5">{ep.overview}</p>
+                                )}
+                              </div>
+                              {isSelected && <Play className="h-4 w-4 text-primary shrink-0 fill-current" />}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleWatched(selectedSeason, ep.episode_number);
+                              }}
+                              className={`p-2 rounded-full hover:bg-white/10 transition-colors shrink-0 ${
+                                watched ? 'text-primary' : 'text-white/45'
+                              }`}
+                              title={watched ? 'Mark as unwatched' : 'Mark as watched'}
+                            >
+                              {watched ? <CheckCircle2 className="h-5 w-5" /> : <Circle className="h-5 w-5" />}
+                            </button>
                           </div>
-                          {selectedEpisode === ep.episode_number && (
-                            <Play className="h-4 w-4 text-primary shrink-0" />
-                          )}
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleWatched(selectedSeason, ep.episode_number);
-                          }}
-                          className={`p-2 rounded-full hover:bg-black/20 dark:hover:bg-white/10 transition-colors shrink-0 ${watched ? 'text-primary' : 'text-muted-foreground'}`}
-                          title={watched ? "Mark as unwatched" : "Mark as watched"}
-                        >
-                          {watched ? <CheckCircle2 className="h-5 w-5" /> : <Circle className="h-5 w-5" />}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
+                        );
+                      })}
+                    </div>
+                  )
+                )}
               </div>
             )}
           </div>
         )}
 
-        {/* Media (Trailers & Posters) */}
-        <div className="container mx-auto px-4">
+        {/* Two-Column Flicx Editorial Details & Credits Grid */}
+        <section className="shell gutter py-10 md:py-12">
+          <div className="flex flex-col md:flex-row gap-10 lg:gap-14">
+            {/* Left Rail: Interactive Rating + Stream Quick Launch */}
+            <aside className="w-full md:w-52 lg:w-56 shrink-0 space-y-8">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-2.5">
+                  Your Rating
+                </p>
+                <div
+                  className="flex items-center gap-1.5"
+                  onMouseLeave={() => setHoverRating(0)}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const filled = star <= (hoverRating || userRating);
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onMouseEnter={() => setHoverRating(star)}
+                        onClick={() => handleSetRating(star)}
+                        aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
+                        className="p-0.5 transition-transform hover:scale-110 active:scale-95"
+                      >
+                        <Star
+                          className={`h-[18px] w-[18px] transition-colors ${
+                            filled
+                              ? 'text-amber-400 fill-amber-400'
+                              : 'text-white/40 hover:text-white/75'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-white/50 mt-2">
+                  {userRating > 0 ? `${userRating} / 5 stars · Click again to clear` : 'Not rated'}
+                </p>
+              </div>
+
+              {details.vote_average > 0 && (
+                <div>
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-1.5">
+                    TMDB Score
+                  </p>
+                  <p className="text-sm font-semibold text-white tabular-nums">
+                    <span className="text-amber-400">{details.vote_average.toFixed(1)}</span>{' '}
+                    <span className="text-white/45 font-normal">/ 10</span>
+                  </p>
+                  {details.vote_count && details.vote_count > 0 && (
+                    <p className="text-xs text-white/45 mt-0.5 tabular-nums">
+                      {details.vote_count.toLocaleString()} votes
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-2">
+                  Watch Servers
+                </p>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleWatchNow(1)}
+                    className="w-full flex items-center justify-between text-left py-1.5 border-b border-white/10 text-xs font-medium text-white/80 hover:text-amber-400 transition-colors"
+                  >
+                    <span>Server 1</span>
+                    <span className="text-[11px] text-white/45">HD</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleWatchNow(2)}
+                    className="w-full flex items-center justify-between text-left py-1.5 border-b border-white/10 text-xs font-medium text-white/80 hover:text-amber-400 transition-colors"
+                  >
+                    <span>Server 2</span>
+                    <span className="text-[11px] text-white/45">HD</span>
+                  </button>
+                </div>
+              </div>
+            </aside>
+
+            {/* Right Main Column: Storyline + 4-Column Credits & Facts Grid */}
+            <div className="flex-1 min-w-0">
+              <div className="mb-9 max-w-2xl">
+                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-2">
+                  Storyline
+                </p>
+                {details.tagline && (
+                  <p className="text-base sm:text-lg font-bold text-white mb-2">
+                    {details.tagline}
+                  </p>
+                )}
+                <p className="text-sm sm:text-[15px] leading-relaxed text-white/75">
+                  {details.overview}
+                </p>
+              </div>
+
+              {metadataGridItems.length > 0 && (
+                <dl className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-6">
+                  {metadataGridItems.map((item) => (
+                    <div key={item.label} className="min-w-0">
+                      <dt className="text-[10.5px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-1.5">
+                        {item.label}
+                      </dt>
+                      <dd className="text-[13.5px] leading-snug font-medium">
+                        {item.badge ? (
+                          <span className="fact-badge">{item.badge}</span>
+                        ) : item.greenPill ? (
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
+                            <span className="text-emerald-400 font-semibold">{item.value}</span>
+                            <span className="rounded bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-300">
+                              {item.greenPill}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className={item.isHighlight ? 'text-[#e8c3b2]' : 'text-white/90'}>
+                            {item.value}
+                          </span>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Cast Circular Portrait Row (exact match to screenshot) */}
+        {cast.length > 0 && (
+          <section className="shell gutter py-6">
+            <h2 className="text-section font-semibold text-white/95 mb-4">Cast</h2>
+            <div className="flex gap-5 sm:gap-6 overflow-x-auto hide-scrollbar pb-2 snap-x-mandatory">
+              {cast.map((member) => (
+                <div
+                  key={member.id}
+                  className="w-20 sm:w-24 shrink-0 text-center snap-start"
+                >
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white/[0.06] border border-white/10 mx-auto mb-2.5 flex items-center justify-center">
+                    {member.profile_path ? (
+                      <img
+                        src={tmdb.getProfileUrl(member.profile_path)}
+                        alt={member.name}
+                        className="w-full h-full object-cover object-top"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <span className="text-lg font-semibold text-white/35">
+                        {member.name.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-white truncate">{member.name}</p>
+                  {member.character && (
+                    <p className="text-[11px] text-white/50 truncate mt-0.5">{member.character}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Crew Circular Portrait Row (exact match to screenshot) */}
+        {groupedCrew.length > 0 && (
+          <section className="shell gutter py-6">
+            <h2 className="text-section font-semibold text-white/95 mb-4">Crew</h2>
+            <div className="flex gap-5 sm:gap-6 overflow-x-auto hide-scrollbar pb-2 snap-x-mandatory">
+              {groupedCrew.map((member) => (
+                <div
+                  key={member.id}
+                  className="w-20 sm:w-24 shrink-0 text-center snap-start"
+                >
+                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden bg-white/[0.06] border border-white/10 mx-auto mb-2.5 flex items-center justify-center">
+                    {member.profile_path ? (
+                      <img
+                        src={tmdb.getProfileUrl(member.profile_path)}
+                        alt={member.name}
+                        className="w-full h-full object-cover object-top"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <span className="text-lg font-semibold text-white/35">
+                        {member.name.charAt(0).toUpperCase()}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-xs font-semibold text-white truncate">{member.name}</p>
+                  <p className="text-[11px] text-white/50 truncate mt-0.5">
+                    {member.jobs.slice(0, 2).join(' · ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Trailers Rail */}
+        <div className="shell gutter">
           {type && id && <MediaSection mediaType={type} mediaId={parseInt(id)} />}
         </div>
 
-        {/* In-Article Ad after media section */}
-        <div className="container mx-auto px-4">
-          <InArticleAd className="my-8" />
+        {/* In-Article Ad after trailers */}
+        <div className="shell gutter">
+          <InArticleAd className="my-6" />
         </div>
 
-        <div className="container mx-auto px-4 pb-28 md:pb-12">
+        {/* More like this */}
+        <div className="shell gutter pb-24 md:pb-12">
           {type && id && <Recommendations mediaType={type} mediaId={parseInt(id)} />}
         </div>
       </div>
 
-      {/* Mobile sticky action bar */}
+      {/* Hero Trailer Dialog */}
+      <Dialog open={trailerDialogOpen} onOpenChange={setTrailerDialogOpen}>
+        <DialogContent className="max-w-4xl p-0 bg-black border border-white/15 overflow-hidden rounded-2xl">
+          <DialogTitle className="sr-only">{title} Trailer</DialogTitle>
+          {trailerKey && (
+            <div className="aspect-video w-full">
+              <iframe
+                src={`https://www.youtube.com/embed/${trailerKey}?autoplay=1`}
+                title={`${title} Trailer`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="w-full h-full border-0"
+              />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Mobile sticky glass action bar */}
       {!showPlayer && (
-        <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-md border-t border-border p-3 flex gap-2 safe-area-bottom">
+        <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 glass-strong border-t border-white/10 p-3 flex gap-2 safe-area-bottom">
           <Button
-            onClick={handleWatchNow}
-            className="flex-1 gap-2 gradient-brand text-white border-0 h-12"
+            onClick={() => handleWatchNow()}
+            className="flex-1 gap-2 bg-white text-black hover:bg-white/90 border-0 h-12 rounded-full font-bold text-sm"
           >
-            <Play className="h-5 w-5 fill-current" />
-            Watch Now
+            <Play className="h-4 w-4 fill-current" />
+            Play
           </Button>
           <Button
             variant="outline"
             onClick={handleListToggle}
-            className="flex-1 gap-2 border-primary/40 h-12"
+            className="flex-1 gap-2 rounded-full border-white/15 bg-white/[0.06] text-white hover:bg-white/12 h-12"
           >
             {isMovieInList ? (
               <>
-                <Check className="h-5 w-5 text-primary" />
+                <Check className="h-4 w-4 text-primary" />
                 In List
               </>
             ) : (
               <>
-                <Plus className="h-5 w-5" />
+                <Plus className="h-4 w-4" />
                 Add to List
               </>
             )}

@@ -16,7 +16,6 @@ interface MovieRowProps {
 
 export const MovieRow = ({
   title,
-  icon,
   movies,
   isLoading,
   mediaType,
@@ -31,8 +30,8 @@ export const MovieRow = ({
   const updateButtons = useCallback(() => {
     const el = scrollRef.current;
     if (!el) return;
-    setCanPrev(el.scrollLeft > 4);
-    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    setCanPrev(el.scrollLeft > 6);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 6);
   }, []);
 
   useEffect(() => {
@@ -56,83 +55,78 @@ export const MovieRow = ({
   useEffect(() => {
     if (!autoScroll || isHovered || movies.length === 0) return;
 
-    // Add slight random offset to prevent all rows scrolling at exactly the same time
     const randomOffset = Math.random() * 2000;
-    
     const interval = setInterval(() => {
       const el = scrollRef.current;
       if (!el) return;
-      
-      // If we can't scroll next, reset to beginning
-      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 4) {
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 6) {
         el.scrollTo({ left: 0, behavior: 'smooth' });
       } else {
         scrollByAmount(1);
       }
-    }, 5000 + randomOffset);
+    }, 5500 + randomOffset);
 
     return () => clearInterval(interval);
   }, [autoScroll, isHovered, movies.length, scrollByAmount]);
 
   return (
-    <section 
+    <section
       className="group/row relative"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      <div className="flex items-end justify-between mb-4 px-1">
-        <h2 className="text-xl md:text-2xl font-bold text-white flex items-center gap-2">
-          {icon && <span aria-hidden>{icon}</span>}
+      <header className="relative z-[1] mb-4 md:mb-5 flex items-baseline justify-between gap-6">
+        <h2 className="text-section font-semibold text-white/95 tracking-tight">
           {title}
         </h2>
         {seeAllHref && (
           <Link
             to={seeAllHref}
-            className="text-sm font-medium text-primary hover:text-accent transition-colors hover:underline"
+            className="flex h-8 shrink-0 items-center gap-1 rounded-full px-2.5 text-[0.85rem] font-medium text-white/55 transition-colors duration-200 hover:text-white whitespace-nowrap"
           >
-            See All ›
+            <span>See all</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         )}
-      </div>
+      </header>
 
-      <div className="relative">
-        {/* Prev */}
+      <div className="rail">
         <button
+          type="button"
+          data-dir="prev"
           onClick={() => scrollByAmount(-1)}
           aria-label="Scroll left"
-          className={`hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-20 h-12 w-12 items-center justify-center rounded-full bg-black/70 backdrop-blur border border-white/10 text-white transition-all duration-300 hover:bg-primary hover:scale-110 ${canPrev ? 'opacity-0 group-hover/row:opacity-100' : 'opacity-0 pointer-events-none'}`}
+          className={`rail-arrow hidden md:flex ${
+            canPrev ? 'opacity-0 group-hover/row:opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
         >
-          <ChevronLeft className="h-6 w-6" />
+          <ChevronLeft className="h-4 w-4" />
         </button>
 
-        {/* Next */}
         <button
+          type="button"
+          data-dir="next"
           onClick={() => scrollByAmount(1)}
           aria-label="Scroll right"
-          className={`hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-20 h-12 w-12 items-center justify-center rounded-full bg-black/70 backdrop-blur border border-white/10 text-white transition-all duration-300 hover:bg-primary hover:scale-110 ${canNext ? 'opacity-0 group-hover/row:opacity-100' : 'opacity-0 pointer-events-none'}`}
+          className={`rail-arrow hidden md:flex ${
+            canNext ? 'opacity-0 group-hover/row:opacity-100' : 'opacity-0 pointer-events-none'
+          }`}
         >
-          <ChevronRight className="h-6 w-6" />
+          <ChevronRight className="h-4 w-4" />
         </button>
 
         <div
           ref={scrollRef}
-          className="flex gap-4 overflow-x-auto hide-scrollbar snap-x-mandatory scroll-pl-1 pb-4 pt-2 -mt-2"
+          className="rail-track hide-scrollbar [--cols:2.35] sm:[--cols:3.4] md:[--cols:4.3] lg:[--cols:5] xl:[--cols:6] min-[1400px]:[--cols:7]"
         >
           {isLoading
             ? Array.from({ length: 8 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="flex-none w-[44%] sm:w-[30%] md:w-[22%] lg:w-[16.5%] xl:w-[14%] snap-start"
-                >
-                  <div className="aspect-[2/3] rounded-xl bg-muted animate-pulse" />
-                  <div className="mt-2 h-4 w-3/4 bg-muted rounded animate-pulse" />
+                <div key={i}>
+                  <div className="aspect-[2/3] rounded-[var(--radius-card)] bg-white/[0.06] animate-pulse" />
                 </div>
               ))
             : movies.map((movie, idx) => (
-                <div
-                  key={`${movie.id}-${idx}`}
-                  className="flex-none w-[44%] sm:w-[30%] md:w-[22%] lg:w-[16.5%] xl:w-[14%] snap-start"
-                >
+                <div key={`${movie.id}-${idx}`}>
                   <MovieCard movie={movie} index={idx} mediaType={mediaType} />
                 </div>
               ))}

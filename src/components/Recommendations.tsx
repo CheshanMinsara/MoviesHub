@@ -32,10 +32,9 @@ export const Recommendations: React.FC<RecommendationsProps> = ({ mediaType, med
   }
 
   return (
-    <div className="py-12">
+    <div className="pt-4 pb-10">
       <MovieRow
-        title="You Might Also Like"
-        icon="✨"
+        title="More like this"
         movies={recommendations}
         isLoading={isLoading}
         mediaType={mediaType}

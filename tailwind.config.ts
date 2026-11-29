@@ -128,6 +128,12 @@ export default {
           "100%": { backgroundPosition: "200% 0" },
         },
       },
+      fontSize: {
+        section: ["clamp(1.25rem, 1.5vw, 1.625rem)", { lineHeight: "1.2", letterSpacing: "-0.02em" }],
+      },
+      transitionTimingFunction: {
+        "out-expo": "cubic-bezier(0.16, 1, 0.3, 1)",
+      },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
