@@ -11,7 +11,7 @@ export const LiquidGlassSurface = ({
   className = '',
   frost = 0.2,
   saturation = 1,
-  distortionScale = -180,
+  distortionScale = -110,
 }: LiquidGlassSurfaceProps) => {
   const rawId = useId();
   const safeId = rawId.replace(/:/g, '');
@@ -47,8 +47,8 @@ export const LiquidGlassSurface = ({
   const mapHref = useMemo(() => {
     const w = Math.max(24, size.w);
     const h = Math.max(24, size.h);
-    const rx = Math.min(h / 2, 22);
-    const edge = Math.max(1.25, Math.min(w, h) * 0.035);
+    const rx = h / 2;
+    const edge = Math.max(1.5, Math.min(w, h) * 0.045);
     const innerW = Math.max(4, w - edge * 2);
     const innerH = Math.max(4, h - edge * 2);
 
@@ -121,7 +121,7 @@ export const LiquidGlassSurface = ({
                 result="dispRed"
                 scale={distortionScale}
                 xChannelSelector="R"
-                yChannelSelector="G"
+                yChannelSelector="B"
               />
               <feColorMatrix
                 in="dispRed"
@@ -135,7 +135,7 @@ export const LiquidGlassSurface = ({
                 result="dispGreen"
                 scale={greenScale}
                 xChannelSelector="R"
-                yChannelSelector="G"
+                yChannelSelector="B"
               />
               <feColorMatrix
                 in="dispGreen"
@@ -149,7 +149,7 @@ export const LiquidGlassSurface = ({
                 result="dispBlue"
                 scale={blueScale}
                 xChannelSelector="R"
-                yChannelSelector="G"
+                yChannelSelector="B"
               />
               <feColorMatrix
                 in="dispBlue"

@@ -348,9 +348,12 @@ export const Navbar = () => {
         className="site-header"
       >
         <div className="shell gutter relative flex h-full items-center justify-between gap-4">
-          {/* Left: Existing MoviesHubSL text logo only */}
-          <Link to="/" className="flex items-center shrink-0 rounded-xl py-1">
-            <span className="text-xl sm:text-2xl font-black tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
+          {/* Left: Existing MoviesHubSL text logo with hover glitch */}
+          <Link to="/" className="group/logo flex items-center shrink-0 rounded-xl py-1">
+            <span
+              className="fx-glitch text-xl sm:text-2xl font-black tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]"
+              data-text="MoviesHubSL"
+            >
               <span className="text-gradient">MoviesHub</span>
               <span className="text-white">SL</span>
             </span>
@@ -388,7 +391,7 @@ export const Navbar = () => {
                 <form
                   onSubmit={handleSearch}
                   className={`relative flex items-center transition-all duration-300 ease-out-expo ${
-                    isSearchOpen ? 'w-64 lg:w-72' : 'w-[2.35rem]'
+                    isSearchOpen ? 'w-60 lg:w-[17rem]' : 'w-[2.15rem]'
                   }`}
                 >
                   <button
@@ -406,7 +409,7 @@ export const Navbar = () => {
                     title="Search (/)"
                     className="header-tool shrink-0 z-10"
                   >
-                    <SearchToolIcon className="h-[1.05rem] w-[1.05rem]" />
+                    <SearchToolIcon className="h-[0.98rem] w-[0.98rem]" />
                   </button>
                   <Input
                     id="navbar-search"
@@ -415,7 +418,7 @@ export const Navbar = () => {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     onFocus={() => searchResults.length > 0 && setShowDropdown(true)}
-                    className={`border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-8 pl-1 pr-8 text-sm text-white placeholder:text-white/45 transition-all duration-200 ${
+                    className={`border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-[1.875rem] pl-1 pr-7 text-[13.5px] text-white placeholder:text-white/45 transition-all duration-200 ${
                       isSearchOpen ? 'opacity-100 w-full' : 'opacity-0 w-0 p-0 pointer-events-none'
                     }`}
                   />
@@ -459,7 +462,7 @@ export const Navbar = () => {
                 className="header-tool"
                 aria-label="Search"
               >
-                <SearchToolIcon className="h-[1.05rem] w-[1.05rem]" />
+                <SearchToolIcon className="h-[0.98rem] w-[0.98rem]" />
               </button>
               <button
                 type="button"
@@ -467,7 +470,7 @@ export const Navbar = () => {
                 className="header-tool lg:hidden"
                 aria-label="Open menu"
               >
-                <Menu className="h-4 w-4" />
+                <Menu className="h-[0.98rem] w-[0.98rem]" />
               </button>
             </div>
 
@@ -480,7 +483,7 @@ export const Navbar = () => {
                 className="header-tool"
                 aria-label="Open menu"
               >
-                <Menu className="h-4 w-4" />
+                <Menu className="h-[0.98rem] w-[0.98rem]" />
               </button>
             </div>
           </div>
