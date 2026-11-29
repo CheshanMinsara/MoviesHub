@@ -11,13 +11,6 @@ export default defineConfig(({ mode }) => ({
     port: 3000,
     hmr: process.env.DISABLE_HMR !== 'true',
     watch: process.env.DISABLE_HMR === 'true' ? null : {},
-    proxy: {
-      "/api/tmdb-proxy": {
-        target: "https://ordkkkwpktgvjlxrudev.supabase.co/functions/v1/tmdb-proxy",
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/tmdb-proxy/, ''),
-      },
-    },
   },
   plugins: [react(), mode === "development" && componentTagger(), VitePWA({
       registerType: 'autoUpdate',

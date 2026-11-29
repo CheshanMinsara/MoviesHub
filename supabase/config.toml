@@ -1,4 +1,0 @@
-project_id = "ordkkkwpktgvjlxrudev"
-
-[functions.tmdb-proxy]
-verify_jwt = false
