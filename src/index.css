@@ -584,11 +584,21 @@
   }
 
   .rail-arrow[data-dir="prev"] {
-    left: 0.5rem;
+    left: -1.3rem;
   }
 
   .rail-arrow[data-dir="next"] {
-    right: 0.5rem;
+    right: -1.3rem;
+  }
+
+  @media (min-width: 1280px) {
+    .rail-arrow[data-dir="prev"] {
+      left: -3.15rem;
+    }
+
+    .rail-arrow[data-dir="next"] {
+      right: -3.15rem;
+    }
   }
 
   /* Flicx poster cards with hover .card-over scrim */

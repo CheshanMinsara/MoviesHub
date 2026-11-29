@@ -358,7 +358,9 @@ export function getFallbackEpisodeList(tvId: number, seasonNumber: number): Epis
       season_number: seasonNumber,
       overview: `In this exciting episode ${i} of season ${seasonNumber}, the characters face critical decisions and unexpected challenges that push their alliances and survival skills to the absolute limit.`,
       air_date: `2023-02-${10 + i}`,
-      still_path: show?.backdrop_path
+      still_path: show?.backdrop_path,
+      runtime: 44 + (i % 9),
+      vote_average: Number((7.5 + (i % 5) * 0.3).toFixed(1)),
     });
   }
   return episodes;

@@ -60,6 +60,8 @@ export interface Episode {
   overview: string;
   still_path?: string;
   air_date?: string;
+  runtime?: number;
+  vote_average?: number;
 }
 
 import { getFallbackData } from './tmdbFallbackData';

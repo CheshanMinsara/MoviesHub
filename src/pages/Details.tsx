@@ -14,11 +14,12 @@ import {
   Info,
   Plus,
   Check,
-  CheckCircle2,
-  Circle,
   Tag,
   Film,
   Share2,
+  Layers,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
 import { useWatchedEpisodes } from '@/hooks/use-watched-episodes';
@@ -192,6 +193,9 @@ const Details = () => {
   const [hoverRating, setHoverRating] = useState<number>(0);
   const trailerIframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
+  const episodeRailRef = useRef<HTMLDivElement>(null);
+  const [canEpPrev, setCanEpPrev] = useState(false);
+  const [canEpNext, setCanEpNext] = useState(false);
   const { isInList, toggle } = useMyList();
   const isMovieInList = details ? isInList(details.id, type as 'movie' | 'tv') : false;
   const { isWatched, toggleWatched, markWatched } = useWatchedEpisodes(
@@ -403,8 +407,37 @@ const Details = () => {
     }
   }, [selectedSeason, type, id]);
 
+  const updateEpisodeArrows = useCallback(() => {
+    const el = episodeRailRef.current;
+    if (!el) return;
+    setCanEpPrev(el.scrollLeft > 6);
+    setCanEpNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 6);
+  }, []);
+
+  useEffect(() => {
+    updateEpisodeArrows();
+    const el = episodeRailRef.current;
+    if (!el) return;
+    el.addEventListener('scroll', updateEpisodeArrows, { passive: true });
+    window.addEventListener('resize', updateEpisodeArrows);
+    return () => {
+      el.removeEventListener('scroll', updateEpisodeArrows);
+      window.removeEventListener('resize', updateEpisodeArrows);
+    };
+  }, [episodes.length, selectedSeason, loadingEpisodes, updateEpisodeArrows]);
+
+  const scrollEpisodesBy = useCallback((dir: 1 | -1) => {
+    const el = episodeRailRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
+  }, []);
+
   const handleWatchNow = useCallback(
-    (serverOverride?: 1 | 2) => {
+    (serverOverride?: 1 | 2, episodeOverride?: number) => {
+      const targetEpisode = episodeOverride ?? selectedEpisode;
+      if (episodeOverride !== undefined) {
+        setSelectedEpisode(episodeOverride);
+      }
       if (serverOverride) {
         setSelectedServer(serverOverride);
         setPlayerLoading(true);
@@ -423,10 +456,10 @@ const Details = () => {
           type as 'movie' | 'tv',
           details,
           type === 'tv' ? selectedSeason : undefined,
-          type === 'tv' ? selectedEpisode : undefined,
+          type === 'tv' ? targetEpisode : undefined,
         );
         if (type === 'tv') {
-          markWatched(selectedSeason, selectedEpisode);
+          markWatched(selectedSeason, targetEpisode);
         }
       }
       setShowPlayer(true);
@@ -605,12 +638,18 @@ const Details = () => {
     },
     { label: 'RELEASED', value: releaseDate ? formatFullDate(releaseDate) : '' },
     {
-      label: 'RUNNING TIME',
+      label: type === 'tv' ? 'EPISODES' : 'RUNNING TIME',
       value:
-        runtime > 0
-          ? `${Math.floor(runtime / 60)}h ${runtime % 60}m`
-          : details.number_of_episodes
-            ? `${details.number_of_episodes} episodes`
+        type === 'tv'
+          ? details.number_of_episodes && details.number_of_seasons
+            ? `${details.number_of_episodes} in ${details.number_of_seasons} season${details.number_of_seasons === 1 ? '' : 's'}`
+            : details.number_of_episodes
+              ? `${details.number_of_episodes} episodes`
+              : details.number_of_seasons
+                ? `${details.number_of_seasons} season${details.number_of_seasons === 1 ? '' : 's'}`
+                : ''
+          : runtime > 0
+            ? `${Math.floor(runtime / 60)}h ${runtime % 60}m`
             : '',
     },
     { label: 'RATED', badge: certification },
@@ -721,9 +760,9 @@ const Details = () => {
 
                 {type === 'tv' && details.number_of_seasons && (
                   <li className="fact">
-                    <Clock className="fact-icon" />
+                    <Layers className="fact-icon" />
                     <span>
-                      {details.number_of_seasons} Season{details.number_of_seasons > 1 ? 's' : ''}
+                      {details.number_of_seasons} season{details.number_of_seasons > 1 ? 's' : ''}
                     </span>
                   </li>
                 )}
@@ -756,7 +795,7 @@ const Details = () => {
                     className="capsule-btn capsule-btn-text !h-10 bg-white text-black hover:bg-white/90 hover:text-black shadow-[0_6px_20px_rgba(255,255,255,0.2)]"
                   >
                     <Play className="h-4 w-4 fill-current" />
-                    <span>Play</span>
+                    <span>{type === 'tv' ? `Play S${selectedSeason} E${selectedEpisode}` : 'Play'}</span>
                   </button>
 
                   {trailerKey && (
@@ -906,74 +945,196 @@ const Details = () => {
               </div>
             </div>
 
-            {type === 'tv' && (
-              <div className="mt-8">
-                <h3 className="text-section font-semibold text-white/95 mb-4">Episodes</h3>
-                {loadingEpisodes ? (
-                  <div className="space-y-2.5">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <div key={i} className="h-16 rounded-2xl bg-white/[0.05] animate-pulse" />
+          </div>
+        )}
+
+        {/* Visual Episode Viewer Rail (TV Series) */}
+        {type === 'tv' && seasons.length > 0 && (
+          <section className="shell gutter pt-8 pb-2 group/eprail">
+            <header className="mb-4 md:mb-5 flex items-baseline justify-between gap-4">
+              <div className="flex items-baseline gap-2.5 flex-wrap">
+                <h2 className="text-section font-semibold text-white/95 tracking-tight">
+                  Episodes
+                </h2>
+                <Select
+                  value={selectedSeason.toString()}
+                  onValueChange={(v) => {
+                    setSelectedSeason(parseInt(v));
+                    setSelectedEpisode(1);
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label="Select season"
+                    className="h-auto w-auto gap-1.5 rounded-none border-0 border-b-2 border-[#e0b386]/80 bg-transparent px-0.5 pb-0.5 pt-0 text-section font-semibold text-white shadow-none ring-0 focus:ring-0 focus:ring-offset-0 hover:border-[#e0b386]"
+                  >
+                    <SelectValue placeholder={`Season ${selectedSeason}`} />
+                  </SelectTrigger>
+                  <SelectContent className="glass-strong border-white/15 rounded-2xl">
+                    {seasons.map((season) => (
+                      <SelectItem key={season.season_number} value={season.season_number.toString()}>
+                        {season.name || `Season ${season.season_number}`}
+                      </SelectItem>
                     ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </header>
+
+            {loadingEpisodes ? (
+              <div className="rail-track hide-scrollbar [--cols:1.25] sm:[--cols:2.2] md:[--cols:2.6] lg:[--cols:3] xl:[--cols:4]">
+                {Array.from({ length: 4 }).map((_, i) => (
+                  <div key={i} className="space-y-2.5">
+                    <div className="aspect-video rounded-[var(--radius-card)] bg-white/[0.06] animate-pulse" />
+                    <div className="h-3 w-24 rounded bg-white/[0.06] animate-pulse" />
+                    <div className="h-4 w-3/4 rounded bg-white/[0.06] animate-pulse" />
+                    <div className="h-8 w-full rounded bg-white/[0.04] animate-pulse" />
                   </div>
-                ) : (
-                  episodes.length > 0 && (
-                    <div className="grid gap-2.5">
-                      {episodes.map((ep) => {
-                        const watched = isWatched(selectedSeason, ep.episode_number);
-                        const isSelected = selectedEpisode === ep.episode_number;
-                        return (
-                          <div
-                            key={ep.episode_number}
-                            className={`flex items-center gap-2 pr-2 rounded-2xl border transition-smooth ${
-                              isSelected
-                                ? 'bg-primary/12 border-primary/45'
-                                : 'glass border-white/10 hover:bg-white/[0.08]'
-                            }`}
-                          >
+                ))}
+              </div>
+            ) : (
+              episodes.length > 0 && (
+                <div className="rail">
+                  <button
+                    type="button"
+                    data-dir="prev"
+                    onClick={() => scrollEpisodesBy(-1)}
+                    aria-label="Scroll episodes left"
+                    className={`rail-arrow hidden md:flex !top-[32%] ${
+                      canEpPrev ? 'opacity-0 group-hover/eprail:opacity-100' : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-dir="next"
+                    onClick={() => scrollEpisodesBy(1)}
+                    aria-label="Scroll episodes right"
+                    className={`rail-arrow hidden md:flex !top-[32%] ${
+                      canEpNext ? 'opacity-0 group-hover/eprail:opacity-100' : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+
+                  <div
+                    ref={episodeRailRef}
+                    className="rail-track hide-scrollbar [--cols:1.25] sm:[--cols:2.2] md:[--cols:2.6] lg:[--cols:3] xl:[--cols:4] scroll-smooth"
+                  >
+                    {episodes.map((ep) => {
+                      const watched = isWatched(selectedSeason, ep.episode_number);
+                      const isActive = showPlayer && selectedEpisode === ep.episode_number;
+                      const stillSrc = ep.still_path
+                        ? tmdb.getImageUrl(ep.still_path, 'w780')
+                        : details.backdrop_path
+                          ? tmdb.getBackdropUrl(details.backdrop_path)
+                          : '';
+
+                      return (
+                        <div key={ep.episode_number} className="group/ep relative flex flex-col">
+                          <div className="relative">
                             <button
                               type="button"
-                              onClick={() => setSelectedEpisode(ep.episode_number)}
-                              className="flex items-center gap-4 flex-1 p-3.5 text-left"
+                              onClick={() => handleWatchNow(undefined, ep.episode_number)}
+                              className="block w-full text-left"
                             >
-                              <span className="text-sm font-semibold text-white/50 w-8 shrink-0 tabular-nums">
-                                {ep.episode_number}
-                              </span>
-                              <div className="flex-1 min-w-0">
-                                <p
-                                  className={`font-semibold text-sm truncate ${
-                                    watched ? 'text-white/45 line-through decoration-1' : 'text-white'
+                              <div
+                                className={`relative aspect-video w-full overflow-hidden rounded-[var(--radius-card)] bg-zinc-900 border transition-all duration-300 ${
+                                  isActive
+                                    ? 'border-primary ring-2 ring-primary/50'
+                                    : 'border-white/10 group-hover/ep:border-white/25'
+                                }`}
+                              >
+                                {stillSrc ? (
+                                  <img
+                                    src={stillSrc}
+                                    alt={ep.name}
+                                    loading="lazy"
+                                    decoding="async"
+                                    referrerPolicy="no-referrer"
+                                    className="h-full w-full object-cover transition-transform duration-500 ease-out-expo group-hover/ep:scale-105"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-white/25">
+                                    <Film className="h-8 w-8" />
+                                  </div>
+                                )}
+
+                                <div
+                                  className={`absolute inset-0 flex items-center justify-center transition-opacity duration-200 ${
+                                    isActive
+                                      ? 'bg-black/30 opacity-100'
+                                      : 'bg-black/35 opacity-0 group-hover/ep:opacity-100'
                                   }`}
                                 >
-                                  {ep.name}
-                                </p>
-                                {ep.overview && (
-                                  <p className="text-xs text-white/55 line-clamp-1 mt-0.5">{ep.overview}</p>
-                                )}
+                                  <span className="glass flex h-10 w-10 items-center justify-center rounded-full text-white shadow-lg transition-transform duration-200 group-hover/ep:scale-110">
+                                    <Play className="h-4 w-4 fill-current ml-0.5" />
+                                  </span>
+                                </div>
                               </div>
-                              {isSelected && <Play className="h-4 w-4 text-primary shrink-0 fill-current" />}
                             </button>
+
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 toggleWatched(selectedSeason, ep.episode_number);
                               }}
-                              className={`p-2 rounded-full hover:bg-white/10 transition-colors shrink-0 ${
-                                watched ? 'text-primary' : 'text-white/45'
+                              aria-label={watched ? 'Mark as unwatched' : 'Mark as watched'}
+                              title={watched ? 'Watched (click to toggle)' : 'Mark as watched'}
+                              className={`absolute top-2.5 right-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 ${
+                                watched
+                                  ? 'bg-primary border-transparent text-[#140b02] opacity-100'
+                                  : 'bg-black/65 border-white/20 text-white opacity-0 group-hover/ep:opacity-100 hover:bg-white/20'
                               }`}
-                              title={watched ? 'Mark as unwatched' : 'Mark as watched'}
                             >
-                              {watched ? <CheckCircle2 className="h-5 w-5" /> : <Circle className="h-5 w-5" />}
+                              <Check className="h-3.5 w-3.5" />
                             </button>
                           </div>
-                        );
-                      })}
-                    </div>
-                  )
-                )}
-              </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleWatchNow(undefined, ep.episode_number)}
+                            className="mt-2.5 text-left block w-full"
+                          >
+                            <div className="flex items-center justify-between gap-2 text-xs text-white/55 tabular-nums">
+                              <span>
+                                Episode {ep.episode_number}
+                                {ep.runtime ? ` · ${ep.runtime}m` : ''}
+                              </span>
+                              {typeof ep.vote_average === 'number' && ep.vote_average > 0 && (
+                                <span className="inline-flex items-center gap-1 font-semibold text-white/90">
+                                  <Star className="h-3 w-3 text-amber-400 fill-amber-400" />
+                                  {ep.vote_average.toFixed(1)}
+                                </span>
+                              )}
+                            </div>
+
+                            <h3
+                              className={`mt-1 text-[15px] font-bold leading-snug line-clamp-1 transition-colors ${
+                                isActive
+                                  ? 'text-primary'
+                                  : 'text-white group-hover/ep:text-white/90'
+                              }`}
+                            >
+                              {ep.name}
+                            </h3>
+
+                            {ep.overview && (
+                              <p className="mt-1 text-xs leading-relaxed text-white/55 line-clamp-3">
+                                {ep.overview}
+                              </p>
+                            )}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )
             )}
-          </div>
+          </section>
         )}
 
         {/* Two-Column Flicx Editorial Details & Credits Grid */}
