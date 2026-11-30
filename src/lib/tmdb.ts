@@ -18,9 +18,12 @@ export interface MovieDetails extends Movie {
   tagline?: string;
   status?: string;
   runtime?: number;
+  episode_run_time?: number[];
+  last_air_date?: string;
   number_of_seasons?: number;
   number_of_episodes?: number;
   seasons?: Season[];
+  networks?: { id: number; name: string; logo_path?: string | null; origin_country?: string }[];
   original_language?: string;
   spoken_languages?: { english_name: string; iso_639_1: string; name: string }[];
   production_companies?: { id: number; name: string; logo_path?: string | null; origin_country?: string }[];

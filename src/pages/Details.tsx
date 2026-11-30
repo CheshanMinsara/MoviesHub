@@ -11,7 +11,6 @@ import {
   Calendar,
   Clock,
   Play,
-  Info,
   Plus,
   Check,
   Tag,
@@ -28,23 +27,28 @@ import { InArticleAd } from '@/components/AdSense';
 import { MediaSection } from '@/components/MediaSection';
 import { toast } from 'sonner';
 import { slugify } from '@/lib/utils';
-import { getAverageColor } from '@/lib/colors';
+import { getAverageColor, getReadableAccentColor, getReadableAccentHex } from '@/lib/colors';
 
 const getVideoUrl = (
   type: string,
   tmdbId: string,
-  server: number,
+  themeHex: string,
   s?: number,
   e?: number,
 ) => {
-  if (server === 2) {
-    return type === 'movie'
-      ? `https://vidsrcme.ru/embed/movie/${tmdbId}`
-      : `https://vidsrcme.ru/embed/tv/${tmdbId}/${s}/${e}`;
+  const cleanHex = themeHex.replace(/^#/, '');
+  const params = new URLSearchParams({
+    autoPlay: 'true',
+    theme: cleanHex,
+  });
+
+  if (type === 'tv') {
+    params.set('nextButton', 'true');
+    params.set('autoNext', 'true');
+    return `https://vidfast.vc/tv/${tmdbId}/${s}/${e}?${params.toString()}`;
   }
-  return type === 'movie'
-    ? `https://vidlink.pro/movie/${tmdbId}`
-    : `https://vidlink.pro/tv/${tmdbId}/${s}/${e}`;
+
+  return `https://vidfast.vc/movie/${tmdbId}?${params.toString()}`;
 };
 
 export interface CastMember {
@@ -186,11 +190,8 @@ const Details = () => {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true);
-  const [selectedServer, setSelectedServer] = useState<1 | 2>(1);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
-  const [userRating, setUserRating] = useState<number>(0);
-  const [hoverRating, setHoverRating] = useState<number>(0);
   const trailerIframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const episodeRailRef = useRef<HTMLDivElement>(null);
@@ -203,35 +204,6 @@ const Details = () => {
   );
 
   const [ambientRgb, setAmbientRgb] = useState<[number, number, number] | null>(null);
-
-  // Load saved personal rating for this title
-  useEffect(() => {
-    if (!type || !id) return;
-    try {
-      const saved = JSON.parse(localStorage.getItem('userRatings') || '{}');
-      setUserRating(Number(saved[`${type}:${id}`]) || 0);
-    } catch {
-      setUserRating(0);
-    }
-  }, [type, id]);
-
-  const handleSetRating = (stars: number) => {
-    if (!type || !id) return;
-    const next = userRating === stars ? 0 : stars;
-    setUserRating(next);
-    try {
-      const saved = JSON.parse(localStorage.getItem('userRatings') || '{}');
-      if (next === 0) {
-        delete saved[`${type}:${id}`];
-      } else {
-        saved[`${type}:${id}`] = next;
-      }
-      localStorage.setItem('userRatings', JSON.stringify(saved));
-      toast(next ? `Rated ${next} out of 5 stars` : 'Rating cleared');
-    } catch {
-      // Ignore storage failures
-    }
-  };
 
   // Listen to YouTube embed messages with enablejsapi=1 to know when playback actually starts & loop seamlessly
   useEffect(() => {
@@ -433,14 +405,10 @@ const Details = () => {
   }, []);
 
   const handleWatchNow = useCallback(
-    (serverOverride?: 1 | 2, episodeOverride?: number) => {
+    (episodeOverride?: number) => {
       const targetEpisode = episodeOverride ?? selectedEpisode;
       if (episodeOverride !== undefined) {
         setSelectedEpisode(episodeOverride);
-      }
-      if (serverOverride) {
-        setSelectedServer(serverOverride);
-        setPlayerLoading(true);
       }
       if (details) {
         const movie: Movie = {
@@ -469,6 +437,35 @@ const Details = () => {
     },
     [details, type, selectedSeason, selectedEpisode, markWatched],
   );
+
+  // Sync TV episode progress when VidFast reports player events
+  useEffect(() => {
+    if (!showPlayer || type !== 'tv') return;
+
+    const handlePlayerMessage = (event: MessageEvent) => {
+      if (event.origin !== 'https://vidfast.vc') return;
+      const payload = event.data;
+      if (!payload || typeof payload !== 'object') return;
+
+      const mediaData = payload.data && typeof payload.data === 'object' ? payload.data : payload;
+      const nextSeason = Number(mediaData.season);
+      const nextEpisode = Number(mediaData.episode);
+
+      if (
+        Number.isInteger(nextSeason) &&
+        nextSeason > 0 &&
+        Number.isInteger(nextEpisode) &&
+        nextEpisode > 0
+      ) {
+        if (nextSeason !== selectedSeason) setSelectedSeason(nextSeason);
+        if (nextEpisode !== selectedEpisode) setSelectedEpisode(nextEpisode);
+        markWatched(nextSeason, nextEpisode);
+      }
+    };
+
+    window.addEventListener('message', handlePlayerMessage);
+    return () => window.removeEventListener('message', handlePlayerMessage);
+  }, [showPlayer, type, selectedSeason, selectedEpisode, markWatched]);
 
   // Auto-open player if navigated with ?play=1 from Hero Play button
   useEffect(() => {
@@ -581,7 +578,6 @@ const Details = () => {
   const title = details.title || details.name;
   const releaseDate = details.release_date || details.first_air_date;
   const runtime = details.runtime || 0;
-  const videoUrl = getVideoUrl(type!, id!, selectedServer, selectedSeason, selectedEpisode);
   const certification = getCertification(details, type || 'movie');
   const languageName = getLanguageName(details);
   const countriesText = details.production_countries?.map((c) => c.name).slice(0, 3).join(', ');
@@ -591,6 +587,34 @@ const Details = () => {
     type === 'tv' && details.created_by && details.created_by.length > 0
       ? details.created_by.map((c) => c.name)
       : crewByRole.directors;
+
+  const networksText = details.networks?.map((n) => n.name).slice(0, 2).join(', ');
+  const avgEpisodeRuntime = (() => {
+    if (details.episode_run_time && details.episode_run_time.length > 0) {
+      return details.episode_run_time[0];
+    }
+    if (details.runtime && details.runtime > 0) {
+      return details.runtime;
+    }
+    const runtimes = episodes.map((e) => e.runtime).filter((r): r is number => typeof r === 'number' && r > 0);
+    if (runtimes.length > 0) {
+      return Math.round(runtimes.reduce((sum, n) => sum + n, 0) / runtimes.length);
+    }
+    return 0;
+  })();
+
+  const tvStatusText = (() => {
+    if (!details.status) return '';
+    if (details.status.toLowerCase() === 'ended' && details.last_air_date) {
+      const year = new Date(details.last_air_date).getFullYear();
+      if (!Number.isNaN(year)) return `Ended in ${year}`;
+    }
+    return details.status;
+  })();
+
+  const titleAccent = getReadableAccentColor(ambientRgb);
+  const titleAccentHex = getReadableAccentHex(ambientRgb);
+  const videoUrl = getVideoUrl(type!, id!, titleAccentHex, selectedSeason, selectedEpisode);
 
   const boxOfficeMultiple =
     details.budget && details.revenue && details.budget > 0 && details.revenue > details.budget
@@ -606,70 +630,102 @@ const Details = () => {
       episode_count: 0,
     }));
 
-  const ambientStyle = ambientRgb
-    ? {
-        backgroundImage: `radial-gradient(ellipse 90% 55% at 50% 0%, rgba(${ambientRgb[0]}, ${ambientRgb[1]}, ${ambientRgb[2]}, 0.24) 0%, transparent 65%)`,
-      }
-    : undefined;
+  const ambientStyle: React.CSSProperties = {
+    ...(ambientRgb
+      ? {
+          backgroundImage: `radial-gradient(ellipse 90% 55% at 50% 0%, rgba(${ambientRgb[0]}, ${ambientRgb[1]}, ${ambientRgb[2]}, 0.26) 0%, transparent 65%)`,
+        }
+      : {}),
+    ['--title-accent' as string]: titleAccent,
+  };
 
-  const metadataGridItems: {
+  type MetadataGridItem = {
     label: string;
     value?: string;
     isHighlight?: boolean;
+    isSerifItalic?: boolean;
     badge?: string;
     greenPill?: string;
-  }[] = [
-    {
-      label: type === 'tv' && details.created_by?.length ? 'CREATED BY' : 'DIRECTED BY',
-      value: creatorsList.join(', '),
-      isHighlight: true,
-    },
-    { label: 'WRITTEN BY', value: crewByRole.writers.join(', '), isHighlight: true },
-    { label: 'PRODUCED BY', value: crewByRole.producers.join(', '), isHighlight: true },
-    { label: 'MUSIC BY', value: crewByRole.music.join(', '), isHighlight: true },
-    { label: 'CINEMATOGRAPHY', value: crewByRole.cinematography.join(', '), isHighlight: true },
-    { label: 'EDITED BY', value: crewByRole.editors.join(', '), isHighlight: true },
-    { label: 'PRODUCTION DESIGN', value: crewByRole.productionDesign.join(', '), isHighlight: true },
-    { label: 'COSTUMES', value: crewByRole.costumes.join(', '), isHighlight: true },
-    {
-      label: crewByRole.casting.length > 0 ? 'CASTING' : 'STATUS',
-      value: crewByRole.casting.length > 0 ? crewByRole.casting.join(', ') : details.status,
-      isHighlight: crewByRole.casting.length > 0,
-    },
-    { label: 'RELEASED', value: releaseDate ? formatFullDate(releaseDate) : '' },
-    {
-      label: type === 'tv' ? 'EPISODES' : 'RUNNING TIME',
-      value:
-        type === 'tv'
-          ? details.number_of_episodes && details.number_of_seasons
-            ? `${details.number_of_episodes} in ${details.number_of_seasons} season${details.number_of_seasons === 1 ? '' : 's'}`
-            : details.number_of_episodes
-              ? `${details.number_of_episodes} episodes`
-              : details.number_of_seasons
-                ? `${details.number_of_seasons} season${details.number_of_seasons === 1 ? '' : 's'}`
-                : ''
-          : runtime > 0
-            ? `${Math.floor(runtime / 60)}h ${runtime % 60}m`
-            : '',
-    },
-    { label: 'RATED', badge: certification },
-    { label: 'GENRES', value: genresText },
-    { label: 'COUNTRIES', value: countriesText },
-    { label: 'LANGUAGE', value: languageName },
-    { label: 'STUDIOS', value: studiosText, isHighlight: true },
-    ...(details.budget && details.budget > 0
-      ? [{ label: 'BUDGET', value: formatCurrencyCompact(details.budget) }]
-      : []),
-    ...(details.revenue && details.revenue > 0
+    statusTone?: 'active' | 'ended';
+  };
+
+  const episodesCountText =
+    details.number_of_episodes && details.number_of_seasons
+      ? `${details.number_of_episodes} in ${details.number_of_seasons} season${details.number_of_seasons === 1 ? '' : 's'}`
+      : details.number_of_episodes
+        ? `${details.number_of_episodes} episodes`
+        : details.number_of_seasons
+          ? `${details.number_of_seasons} season${details.number_of_seasons === 1 ? '' : 's'}`
+          : '';
+
+  const metadataGridItems: MetadataGridItem[] = (
+    type === 'tv'
       ? [
           {
-            label: 'BOX OFFICE',
-            value: formatCurrencyCompact(details.revenue),
-            greenPill: boxOfficeMultiple ? `${boxOfficeMultiple}x its budget` : undefined,
+            label: details.created_by?.length ? 'CREATED BY' : 'DIRECTED BY',
+            value: creatorsList.join(', '),
+            isHighlight: true,
+            isSerifItalic: true,
           },
+          { label: 'NETWORK', value: networksText, isHighlight: true },
+          {
+            label: 'STATUS',
+            value: tvStatusText,
+            statusTone: details.status?.toLowerCase().includes('returning') ? 'active' : 'ended',
+          },
+          { label: 'FIRST AIRED', value: details.first_air_date ? formatFullDate(details.first_air_date) : '' },
+          { label: 'LAST AIRED', value: details.last_air_date ? formatFullDate(details.last_air_date) : '' },
+          { label: 'EPISODES', value: episodesCountText },
+          { label: 'EPISODE LENGTH', value: avgEpisodeRuntime > 0 ? `${avgEpisodeRuntime}m` : '' },
+          { label: 'RATED', badge: certification },
+          { label: 'GENRES', value: genresText },
+          { label: 'COUNTRIES', value: countriesText },
+          { label: 'LANGUAGE', value: languageName },
+          { label: 'STUDIOS', value: studiosText, isHighlight: true },
         ]
-      : []),
-  ].filter((item) => Boolean(item.value || item.badge));
+      : [
+          {
+            label: 'DIRECTED BY',
+            value: creatorsList.join(', '),
+            isHighlight: true,
+            isSerifItalic: true,
+          },
+          { label: 'WRITTEN BY', value: crewByRole.writers.join(', '), isHighlight: true },
+          { label: 'PRODUCED BY', value: crewByRole.producers.join(', '), isHighlight: true },
+          { label: 'MUSIC BY', value: crewByRole.music.join(', '), isHighlight: true },
+          { label: 'CINEMATOGRAPHY', value: crewByRole.cinematography.join(', '), isHighlight: true },
+          { label: 'EDITED BY', value: crewByRole.editors.join(', '), isHighlight: true },
+          { label: 'PRODUCTION DESIGN', value: crewByRole.productionDesign.join(', '), isHighlight: true },
+          { label: 'COSTUMES', value: crewByRole.costumes.join(', '), isHighlight: true },
+          {
+            label: crewByRole.casting.length > 0 ? 'CASTING' : 'STATUS',
+            value: crewByRole.casting.length > 0 ? crewByRole.casting.join(', ') : details.status,
+            isHighlight: crewByRole.casting.length > 0,
+          },
+          { label: 'RELEASED', value: releaseDate ? formatFullDate(releaseDate) : '' },
+          {
+            label: 'RUNNING TIME',
+            value: runtime > 0 ? `${Math.floor(runtime / 60)}h ${runtime % 60}m` : '',
+          },
+          { label: 'RATED', badge: certification },
+          { label: 'GENRES', value: genresText },
+          { label: 'COUNTRIES', value: countriesText },
+          { label: 'LANGUAGE', value: languageName },
+          { label: 'STUDIOS', value: studiosText, isHighlight: true },
+          ...(details.budget && details.budget > 0
+            ? [{ label: 'BUDGET', value: formatCurrencyCompact(details.budget) }]
+            : []),
+          ...(details.revenue && details.revenue > 0
+            ? [
+                {
+                  label: 'BOX OFFICE',
+                  value: formatCurrencyCompact(details.revenue),
+                  greenPill: boxOfficeMultiple ? `${boxOfficeMultiple}x its budget` : undefined,
+                },
+              ]
+            : []),
+        ]
+  ).filter((item) => Boolean(item.value || item.badge));
 
   return (
     <div
@@ -840,53 +896,12 @@ const Details = () => {
           </div>
         </div>
 
-        {/* Video Player & Episode Picker (ONLY Server 1 & Server 2) */}
+        {/* Single-Server Video Player & TV Episode Picker (VidFast) */}
         {showPlayer && (
           <div ref={playerRef} className="shell gutter pt-8 pb-6 scroll-mt-24">
-            <div className="glass mb-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
-              <Info className="h-4 w-4 text-primary shrink-0" />
-              <p className="text-white/80">
-                Stream not loading? Switch between{' '}
-                <span className="font-semibold text-primary">Server 1</span> and{' '}
-                <span className="font-semibold text-primary">Server 2</span> below.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-xs font-semibold uppercase tracking-wider text-white/55">
-                  Server
-                </span>
-                <div className="capsule capsule-sm">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServer(1);
-                      setPlayerLoading(true);
-                    }}
-                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
-                      selectedServer === 1 ? 'capsule-btn-lit' : ''
-                    }`}
-                  >
-                    Server 1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServer(2);
-                      setPlayerLoading(true);
-                    }}
-                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
-                      selectedServer === 2 ? 'capsule-btn-lit' : ''
-                    }`}
-                  >
-                    Server 2
-                  </button>
-                </div>
-              </div>
-
+            <div className="max-w-5xl mx-auto">
               {type === 'tv' && seasons.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center justify-end gap-2.5 mb-5">
                   <Select
                     value={selectedSeason.toString()}
                     onValueChange={(v) => {
@@ -924,9 +939,7 @@ const Details = () => {
                   </Select>
                 </div>
               )}
-            </div>
 
-            <div className="max-w-5xl mx-auto">
               <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-black">
                 {playerLoading && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
@@ -934,8 +947,9 @@ const Details = () => {
                   </div>
                 )}
                 <iframe
-                  key={`${selectedServer}-${selectedSeason}-${selectedEpisode}`}
+                  key={`${type}-${id}-${selectedSeason}-${selectedEpisode}`}
                   src={videoUrl}
+                  title={title}
                   className="absolute top-0 left-0 w-full h-full bg-black"
                   allowFullScreen
                   allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
@@ -944,7 +958,6 @@ const Details = () => {
                 />
               </div>
             </div>
-
           </div>
         )}
 
@@ -965,7 +978,8 @@ const Details = () => {
                 >
                   <SelectTrigger
                     aria-label="Select season"
-                    className="h-auto w-auto gap-1.5 rounded-none border-0 border-b-2 border-[#e0b386]/80 bg-transparent px-0.5 pb-0.5 pt-0 text-section font-semibold text-white shadow-none ring-0 focus:ring-0 focus:ring-offset-0 hover:border-[#e0b386]"
+                    className="h-auto w-auto gap-1.5 rounded-none border-0 border-b-2 bg-transparent px-0.5 pb-0.5 pt-0 text-section font-semibold text-white shadow-none ring-0 focus:ring-0 focus:ring-offset-0 transition-colors"
+                    style={{ borderBottomColor: 'var(--title-accent, #e0b386)' }}
                   >
                     <SelectValue placeholder={`Season ${selectedSeason}`} />
                   </SelectTrigger>
@@ -1036,7 +1050,7 @@ const Details = () => {
                           <div className="relative">
                             <button
                               type="button"
-                              onClick={() => handleWatchNow(undefined, ep.episode_number)}
+                              onClick={() => handleWatchNow(ep.episode_number)}
                               className="block w-full text-left"
                             >
                               <div
@@ -1095,7 +1109,7 @@ const Details = () => {
 
                           <button
                             type="button"
-                            onClick={() => handleWatchNow(undefined, ep.episode_number)}
+                            onClick={() => handleWatchNow(ep.episode_number)}
                             className="mt-2.5 text-left block w-full"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs text-white/55 tabular-nums">
@@ -1140,83 +1154,63 @@ const Details = () => {
         {/* Two-Column Flicx Editorial Details & Credits Grid */}
         <section className="shell gutter py-10 md:py-12">
           <div className="flex flex-col md:flex-row gap-10 lg:gap-14">
-            {/* Left Rail: Interactive Rating + Stream Quick Launch */}
+            {/* Left Rail: Circular TMDB Rating Gauge + Stream Quick Launch */}
             <aside className="w-full md:w-52 lg:w-56 shrink-0 space-y-8">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-2.5">
-                  Your Rating
-                </p>
-                <div
-                  className="flex items-center gap-1.5"
-                  onMouseLeave={() => setHoverRating(0)}
-                >
-                  {[1, 2, 3, 4, 5].map((star) => {
-                    const filled = star <= (hoverRating || userRating);
-                    return (
-                      <button
-                        key={star}
-                        type="button"
-                        onMouseEnter={() => setHoverRating(star)}
-                        onClick={() => handleSetRating(star)}
-                        aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
-                        className="p-0.5 transition-transform hover:scale-110 active:scale-95"
-                      >
-                        <Star
-                          className={`h-[18px] w-[18px] transition-colors ${
-                            filled
-                              ? 'text-amber-400 fill-amber-400'
-                              : 'text-white/40 hover:text-white/75'
-                          }`}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-                <p className="text-xs text-white/50 mt-2">
-                  {userRating > 0 ? `${userRating} / 5 stars · Click again to clear` : 'Not rated'}
-                </p>
+                {(() => {
+                  const score = details.vote_average > 0 ? details.vote_average : 0;
+                  const radius = 50;
+                  const circumference = 2 * Math.PI * radius;
+                  const progress = Math.max(0, Math.min(1, score / 10));
+                  const dashOffset = circumference * (1 - progress);
+
+                  return (
+                    <div className="inline-flex flex-col items-start">
+                      <div className="relative h-28 w-28">
+                        <svg viewBox="0 0 112 112" className="h-full w-full -rotate-90" aria-hidden="true">
+                          <circle
+                            cx="56"
+                            cy="56"
+                            r={radius}
+                            fill="none"
+                            stroke="rgba(255, 255, 255, 0.12)"
+                            strokeWidth="5.5"
+                          />
+                          {score > 0 && (
+                            <circle
+                              cx="56"
+                              cy="56"
+                              r={radius}
+                              fill="none"
+                              stroke="var(--title-accent, #e0b386)"
+                              strokeWidth="5.5"
+                              strokeLinecap="round"
+                              strokeDasharray={circumference}
+                              strokeDashoffset={dashOffset}
+                              style={{ transition: 'stroke 0.6s ease, stroke-dashoffset 0.6s ease' }}
+                            />
+                          )}
+                        </svg>
+                        <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                          <span className="text-[1.85rem] font-extrabold leading-none tracking-tight text-white tabular-nums">
+                            {score > 0 ? score.toFixed(1) : '—'}
+                          </span>
+                          <span className="mt-1 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-white/55">
+                            Out of 10
+                          </span>
+                        </div>
+                      </div>
+                      <p className="mt-3 text-xs font-medium text-white/60">TMDB rating</p>
+                      {details.vote_count && details.vote_count > 0 && (
+                        <p className="mt-0.5 text-[11px] text-white/40 tabular-nums">
+                          {details.vote_count.toLocaleString()} votes
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
 
-              {details.vote_average > 0 && (
-                <div>
-                  <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-1.5">
-                    TMDB Score
-                  </p>
-                  <p className="text-sm font-semibold text-white tabular-nums">
-                    <span className="text-amber-400">{details.vote_average.toFixed(1)}</span>{' '}
-                    <span className="text-white/45 font-normal">/ 10</span>
-                  </p>
-                  {details.vote_count && details.vote_count > 0 && (
-                    <p className="text-xs text-white/45 mt-0.5 tabular-nums">
-                      {details.vote_count.toLocaleString()} votes
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div>
-                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-2">
-                  Watch Servers
-                </p>
-                <div className="space-y-1.5">
-                  <button
-                    type="button"
-                    onClick={() => handleWatchNow(1)}
-                    className="w-full flex items-center justify-between text-left py-1.5 border-b border-white/10 text-xs font-medium text-white/80 hover:text-amber-400 transition-colors"
-                  >
-                    <span>Server 1</span>
-                    <span className="text-[11px] text-white/45">HD</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleWatchNow(2)}
-                    className="w-full flex items-center justify-between text-left py-1.5 border-b border-white/10 text-xs font-medium text-white/80 hover:text-amber-400 transition-colors"
-                  >
-                    <span>Server 2</span>
-                    <span className="text-[11px] text-white/45">HD</span>
-                  </button>
-                </div>
-              </div>
             </aside>
 
             {/* Right Main Column: Storyline + 4-Column Credits & Facts Grid */}
@@ -1244,7 +1238,16 @@ const Details = () => {
                       </dt>
                       <dd className="text-[13.5px] leading-snug font-medium">
                         {item.badge ? (
-                          <span className="fact-badge">{item.badge}</span>
+                          <span
+                            className="fact-badge transition-colors duration-500"
+                            style={{
+                              borderColor: 'color-mix(in srgb, var(--title-accent, #e0b386) 55%, transparent)',
+                              color: 'var(--title-accent, #e0b386)',
+                              backgroundColor: 'color-mix(in srgb, var(--title-accent, #e0b386) 8%, transparent)',
+                            }}
+                          >
+                            {item.badge}
+                          </span>
                         ) : item.greenPill ? (
                           <span className="inline-flex flex-wrap items-center gap-1.5">
                             <span className="text-emerald-400 font-semibold">{item.value}</span>
@@ -1252,8 +1255,33 @@ const Details = () => {
                               {item.greenPill}
                             </span>
                           </span>
+                        ) : item.statusTone ? (
+                          <span className="inline-flex items-center gap-2 text-white/90">
+                            <span
+                              aria-hidden="true"
+                              className={`h-2 w-2 rounded-full shrink-0 ${
+                                item.statusTone === 'active'
+                                  ? 'bg-emerald-400 ring-4 ring-emerald-400/20'
+                                  : 'bg-white/45 ring-4 ring-white/10'
+                              }`}
+                            />
+                            <span>{item.value}</span>
+                          </span>
                         ) : (
-                          <span className={item.isHighlight ? 'text-[#e8c3b2]' : 'text-white/90'}>
+                          <span
+                            className={
+                              item.isSerifItalic
+                                ? 'font-editorial italic text-[17px] sm:text-[18px] leading-tight font-normal tracking-normal transition-colors duration-500'
+                                : item.isHighlight
+                                  ? 'transition-colors duration-500'
+                                  : 'text-white/90'
+                            }
+                            style={
+                              item.isHighlight
+                                ? { color: 'var(--title-accent, #e0b386)' }
+                                : undefined
+                            }
+                          >
                             {item.value}
                           </span>
                         )}
