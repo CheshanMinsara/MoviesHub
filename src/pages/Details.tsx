@@ -11,6 +11,7 @@ import {
   Calendar,
   Clock,
   Play,
+  Info,
   Plus,
   Check,
   Tag,
@@ -32,11 +33,23 @@ import { getAverageColor, getReadableAccentColor, getReadableAccentHex } from '@
 const getVideoUrl = (
   type: string,
   tmdbId: string,
+  server: 1 | 2,
   themeHex: string,
   s?: number,
   e?: number,
 ) => {
   const cleanHex = themeHex.replace(/^#/, '');
+
+  if (server === 2) {
+    const vidriftParams = new URLSearchParams({
+      brandColor: cleanHex,
+      brand: 'MoviesHubSL',
+    });
+    return type === 'movie'
+      ? `https://embed.vidrift.net/embed/movie/${tmdbId}?${vidriftParams.toString()}`
+      : `https://embed.vidrift.net/embed/tv/${tmdbId}/${s || 1}/${e || 1}?${vidriftParams.toString()}`;
+  }
+
   const params = new URLSearchParams({
     autoPlay: 'true',
     theme: cleanHex,
@@ -189,6 +202,7 @@ const Details = () => {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true);
+  const [selectedServer, setSelectedServer] = useState<1 | 2>(1);
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
   const trailerIframeRef = useRef<HTMLIFrameElement>(null);
@@ -404,10 +418,14 @@ const Details = () => {
   }, []);
 
   const handleWatchNow = useCallback(
-    (episodeOverride?: number) => {
+    (serverOverride?: 1 | 2, episodeOverride?: number) => {
       const targetEpisode = episodeOverride ?? selectedEpisode;
       if (episodeOverride !== undefined) {
         setSelectedEpisode(episodeOverride);
+      }
+      if (serverOverride) {
+        setSelectedServer(serverOverride);
+        setPlayerLoading(true);
       }
       if (details) {
         const movie: Movie = {
@@ -627,7 +645,7 @@ const Details = () => {
 
   const titleAccent = getReadableAccentColor(ambientRgb);
   const titleAccentHex = getReadableAccentHex(ambientRgb);
-  const videoUrl = getVideoUrl(type!, id!, titleAccentHex, selectedSeason, selectedEpisode);
+  const videoUrl = getVideoUrl(type!, id!, selectedServer, titleAccentHex, selectedSeason, selectedEpisode);
 
   const boxOfficeMultiple =
     details.budget && details.revenue && details.budget > 0 && details.revenue > details.budget
@@ -909,12 +927,53 @@ const Details = () => {
           </div>
         </div>
 
-        {/* Single-Server Video Player & TV Episode Picker (VidFast) */}
+        {/* Video Player & Episode Picker (Server 1 & Server 2) */}
         {showPlayer && (
           <div ref={playerRef} className="shell gutter pt-8 pb-6 scroll-mt-24">
-            <div className="max-w-5xl mx-auto">
+            <div className="glass mb-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
+              <Info className="h-4 w-4 text-primary shrink-0" />
+              <p className="text-white/80">
+                Stream not loading? Switch between{' '}
+                <span className="font-semibold text-primary">Server 1</span> and{' '}
+                <span className="font-semibold text-primary">Server 2</span> below.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-white/55">
+                  Server
+                </span>
+                <div className="capsule capsule-sm">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedServer(1);
+                      setPlayerLoading(true);
+                    }}
+                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
+                      selectedServer === 1 ? 'capsule-btn-lit' : ''
+                    }`}
+                  >
+                    Server 1
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedServer(2);
+                      setPlayerLoading(true);
+                    }}
+                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
+                      selectedServer === 2 ? 'capsule-btn-lit' : ''
+                    }`}
+                  >
+                    Server 2
+                  </button>
+                </div>
+              </div>
+
               {type === 'tv' && seasons.length > 0 && (
-                <div className="flex flex-wrap items-center justify-end gap-2.5 mb-5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <Select
                     value={selectedSeason.toString()}
                     onValueChange={(v) => {
@@ -952,7 +1011,9 @@ const Details = () => {
                   </Select>
                 </div>
               )}
+            </div>
 
+            <div className="max-w-5xl mx-auto">
               <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-black">
                 {playerLoading && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
@@ -960,7 +1021,7 @@ const Details = () => {
                   </div>
                 )}
                 <iframe
-                  key={`${type}-${id}-${selectedSeason}-${selectedEpisode}`}
+                  key={`${selectedServer}-${type}-${id}-${selectedSeason}-${selectedEpisode}`}
                   src={videoUrl}
                   title={title}
                   className="absolute top-0 left-0 w-full h-full bg-black"
@@ -1063,7 +1124,7 @@ const Details = () => {
                           <div className="relative">
                             <button
                               type="button"
-                              onClick={() => handleWatchNow(ep.episode_number)}
+                              onClick={() => handleWatchNow(undefined, ep.episode_number)}
                               className="block w-full text-left"
                             >
                               <div
@@ -1122,7 +1183,7 @@ const Details = () => {
 
                           <button
                             type="button"
-                            onClick={() => handleWatchNow(ep.episode_number)}
+                            onClick={() => handleWatchNow(undefined, ep.episode_number)}
                             className="mt-2.5 text-left block w-full"
                           >
                             <div className="flex items-center justify-between gap-2 text-xs text-white/55 tabular-nums">
@@ -1224,6 +1285,29 @@ const Details = () => {
                 })()}
               </div>
 
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.14em] text-white/45 font-semibold mb-2">
+                  Watch Servers
+                </p>
+                <div className="space-y-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleWatchNow(1)}
+                    className="w-full flex items-center justify-between text-left py-1.5 border-b border-white/10 text-xs font-medium text-white/80 hover:text-amber-400 transition-colors"
+                  >
+                    <span>Server 1</span>
+                    <span className="text-[11px] text-white/45">HD</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleWatchNow(2)}
+                    className="w-full flex items-center justify-between text-left py-1.5 border-b border-white/10 text-xs font-medium text-white/80 hover:text-amber-400 transition-colors"
+                  >
+                    <span>Server 2</span>
+                    <span className="text-[11px] text-white/45">HD</span>
+                  </button>
+                </div>
+              </div>
             </aside>
 
             {/* Right Main Column: Storyline + 4-Column Credits & Facts Grid */}
