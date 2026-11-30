@@ -44,8 +44,7 @@ const getVideoUrl = (
 
   if (type === 'tv') {
     params.set('nextButton', 'true');
-    params.set('autoNext', 'true');
-    return `https://vidfast.vc/tv/${tmdbId}/${s}/${e}?${params.toString()}`;
+    return `https://vidfast.vc/tv/${tmdbId}/${s || 1}/${e || 1}?${params.toString()}`;
   }
 
   return `https://vidfast.vc/movie/${tmdbId}?${params.toString()}`;
@@ -438,34 +437,48 @@ const Details = () => {
     [details, type, selectedSeason, selectedEpisode, markWatched],
   );
 
-  // Sync TV episode progress when VidFast reports player events
+  // Advance only when an actual TV episode (>60s) finishes playing cleanly
   useEffect(() => {
     if (!showPlayer || type !== 'tv') return;
 
     const handlePlayerMessage = (event: MessageEvent) => {
       if (event.origin !== 'https://vidfast.vc') return;
       const payload = event.data;
-      if (!payload || typeof payload !== 'object') return;
+      if (!payload || typeof payload !== 'object' || payload.type !== 'PLAYER_EVENT') return;
 
-      const mediaData = payload.data && typeof payload.data === 'object' ? payload.data : payload;
-      const nextSeason = Number(mediaData.season);
-      const nextEpisode = Number(mediaData.episode);
+      const mediaData = payload.data;
+      if (!mediaData || typeof mediaData !== 'object') return;
+      if (Number(mediaData.tmdbId) !== Number(id)) return;
 
-      if (
-        Number.isInteger(nextSeason) &&
-        nextSeason > 0 &&
-        Number.isInteger(nextEpisode) &&
-        nextEpisode > 0
-      ) {
-        if (nextSeason !== selectedSeason) setSelectedSeason(nextSeason);
-        if (nextEpisode !== selectedEpisode) setSelectedEpisode(nextEpisode);
-        markWatched(nextSeason, nextEpisode);
+      const duration = Number(mediaData.duration);
+      const currentTime = Number(mediaData.currentTime);
+      const isRealEnd =
+        mediaData.event === 'ended' &&
+        Number.isFinite(duration) &&
+        duration > 60 &&
+        Number.isFinite(currentTime) &&
+        currentTime >= duration - 30;
+
+      if (!isRealEnd) return;
+
+      const currentIdx = episodes.findIndex((ep) => ep.episode_number === selectedEpisode);
+      if (currentIdx !== -1 && currentIdx + 1 < episodes.length) {
+        const nextEp = episodes[currentIdx + 1].episode_number;
+        setSelectedEpisode(nextEp);
+        markWatched(selectedSeason, nextEp);
+      } else if (details?.seasons) {
+        const nextSeason = details.seasons.find((s) => s.season_number === selectedSeason + 1);
+        if (nextSeason) {
+          setSelectedSeason(nextSeason.season_number);
+          setSelectedEpisode(1);
+          markWatched(nextSeason.season_number, 1);
+        }
       }
     };
 
     window.addEventListener('message', handlePlayerMessage);
     return () => window.removeEventListener('message', handlePlayerMessage);
-  }, [showPlayer, type, selectedSeason, selectedEpisode, markWatched]);
+  }, [showPlayer, type, id, episodes, details, selectedSeason, selectedEpisode, markWatched]);
 
   // Auto-open player if navigated with ?play=1 from Hero Play button
   useEffect(() => {
