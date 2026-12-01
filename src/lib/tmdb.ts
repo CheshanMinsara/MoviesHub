@@ -11,6 +11,7 @@ export interface Movie {
   release_date?: string;
   first_air_date?: string;
   media_type?: 'movie' | 'tv';
+  adult?: boolean;
 }
 
 export interface MovieDetails extends Movie {
@@ -87,8 +88,12 @@ const fetchFromTMDB = async (endpoint: string, params: Record<string, string> = 
     return getFallbackData(endpoint, params);
   }
 
+  const isAdultCapableEndpoint =
+    endpoint.startsWith('/search') || endpoint.startsWith('/discover');
+
   const queryParams = new URLSearchParams({
     api_key: apiKey,
+    ...(isAdultCapableEndpoint ? { include_adult: 'true' } : {}),
     ...params,
   });
 
@@ -284,13 +289,21 @@ export const tmdb = {
     
     // Perform TMDB query
     const promises = [
-      fetchFromTMDB('/search/multi', { query: cleanInfo.query, page: page.toString() })
+      fetchFromTMDB('/search/multi', {
+        query: cleanInfo.query,
+        page: page.toString(),
+        include_adult: 'true',
+      })
     ];
     
     // If the original query had extra words or numbers, also query TMDB with the raw query to be absolutely safe
     if (cleanInfo.query !== query && cleanInfo.query.length >= 2) {
       promises.push(
-        fetchFromTMDB('/search/multi', { query: query, page: page.toString() }).catch(() => ({ results: [] }))
+        fetchFromTMDB('/search/multi', {
+          query: query,
+          page: page.toString(),
+          include_adult: 'true',
+        }).catch(() => ({ results: [] }))
       );
     }
     
@@ -334,7 +347,8 @@ export const tmdb = {
   ) => {
     const data = await fetchFromTMDB(`/discover/${mediaType}`, {
       with_genres: genreId.toString(),
-      page: page.toString()
+      page: page.toString(),
+      include_adult: 'true',
     });
     return { results: (data.results || []) as Movie[], totalPages: data.total_pages || 1 };
   },
@@ -353,6 +367,7 @@ export const tmdb = {
     const params: Record<string, string> = {
       page: page.toString(),
       sort_by: filters.sort || 'popularity.desc',
+      include_adult: 'true',
     };
     
     if (filters.genre) {
@@ -386,6 +401,7 @@ export const tmdb = {
       with_genres: genres,
       with_origin_country: 'JP',
       sort_by: filters.sort || 'popularity.desc',
+      include_adult: 'true',
     };
     if (filters.year) params.first_air_date_year = filters.year;
     if (filters.language) params.with_original_language = filters.language;
