@@ -6,23 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import { Movie, tmdb } from '@/lib/tmdb';
 import { DisplayAd, AutorelaxedAd } from '@/components/AdSense';
 
-const getWatchHistory = () => {
-  const history = localStorage.getItem('watchHistory');
-  if (!history) return [];
-  try {
-    const items = JSON.parse(history);
-    const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-    return items.filter((item: { lastWatched?: string }) => {
-      if (!item.lastWatched) return true;
-      return new Date(item.lastWatched).getTime() > thirtyDaysAgo;
-    });
-  } catch {
-    return [];
-  }
-};
-
 const Index = () => {
-  const [continueWatching, setContinueWatching] = useState<Movie[]>([]);
   const [trendingMovies, setTrendingMovies] = useState<Movie[]>([]);
   const [topRated, setTopRated] = useState<Movie[]>([]);
   const [nowPlaying, setNowPlaying] = useState<Movie[]>([]);
@@ -42,32 +26,6 @@ const Index = () => {
         ]);
         setTrendingMovies(movies);
         setTrendingSeries(series);
-
-        const history = getWatchHistory();
-        if (history.length > 0) {
-          const cwMovies = history.slice(0, 15).map((item: {
-            id: number;
-            title?: string;
-            name?: string;
-            poster_path?: string;
-            vote_average?: number;
-            media_type?: 'movie' | 'tv';
-            lastSeason?: number;
-            lastEpisode?: number;
-          }) => ({
-            id: item.id,
-            title: item.title || item.name || '',
-            name: item.name || item.title || '',
-            poster_path: item.poster_path || '',
-            backdrop_path: '',
-            overview: '',
-            vote_average: item.vote_average || 0,
-            media_type: item.media_type,
-            lastSeason: item.lastSeason,
-            lastEpisode: item.lastEpisode,
-          } as Movie));
-          setContinueWatching(cwMovies);
-        }
         setTopRated(
           [...popularMovies.results].sort((a, b) => b.vote_average - a.vote_average).slice(0, 18),
         );
@@ -90,15 +48,6 @@ const Index = () => {
 
       <main className="bg-black">
         <div className="shell gutter py-10 md:py-14 space-y-11 md:space-y-14">
-          {continueWatching.length > 0 && (
-            <MovieRow
-              title="Continue Watching"
-              movies={continueWatching}
-              isLoading={false}
-              autoScroll={false}
-            />
-          )}
-
           <MovieRow
             title="Trending This Week"
             movies={trendingMovies}

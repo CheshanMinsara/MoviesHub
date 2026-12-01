@@ -92,21 +92,6 @@ const MyListTabIcon = ({ className = 'top-tab-icon' }: { className?: string }) =
   </svg>
 );
 
-const HistoryTabIcon = ({ className = 'top-tab-icon' }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="1em"
-    height="1em"
-    fill="currentColor"
-    viewBox="0 0 256 256"
-    className={className}
-    style={{ translate: '0 calc(3.7% + var(--cap-drop, 0px))' }}
-    aria-hidden="true"
-  >
-    <path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm68-84a12,12,0,0,1-12,12H128a12,12,0,0,1-12-12V72a12,12,0,0,1,24,0v44h44A12,12,0,0,1,196,128Z" />
-  </svg>
-);
-
 const SearchToolIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -119,6 +104,76 @@ const SearchToolIcon = ({ className = 'h-4 w-4' }: { className?: string }) => (
   >
     <path d="M232.49,215.51,185,168a92.12,92.12,0,1,0-17,17l47.53,47.54a12,12,0,0,0,17-17ZM44,112a68,68,0,1,1,68,68A68.07,68.07,0,0,1,44,112Z" />
   </svg>
+);
+
+interface SearchDropdownMenuProps {
+  showDropdown: boolean;
+  searchResults: SearchResult[];
+  isSearching: boolean;
+  searchQuery: string;
+  onSelectResult: () => void;
+  onViewAll: (e: React.FormEvent) => void;
+}
+
+const SearchDropdownMenu = ({
+  showDropdown,
+  searchResults,
+  isSearching,
+  searchQuery,
+  onSelectResult,
+  onViewAll,
+}: SearchDropdownMenuProps) => (
+  <div
+    style={{ transform: 'translateZ(0)' }}
+    className={`absolute top-full right-0 left-0 md:left-auto md:w-[22rem] mt-2.5 glass-strong rounded-2xl overflow-y-auto overflow-x-hidden max-h-[60vh] z-[80] isolate transition-all duration-200 ${
+      showDropdown && (searchResults.length > 0 || isSearching)
+        ? 'opacity-100 translate-y-0 pointer-events-auto'
+        : 'opacity-0 -translate-y-2 pointer-events-none'
+    }`}
+  >
+    {searchResults.length === 0 && !isSearching ? (
+      <div className="p-4 text-sm text-white/60">No titles found</div>
+    ) : (
+      <>
+        {searchResults.map((r) => {
+          const type = r.media_type === 'tv' ? 'tv' : 'movie';
+          const slug = slugify(r.title || r.name || '');
+          return (
+            <Link
+              key={`${r.media_type}-${r.id}`}
+              to={`/${type}/${r.id}/${slug}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={onSelectResult}
+              className="w-full flex items-center gap-3 p-2.5 hover:bg-white/[0.08] transition-colors text-left cursor-pointer"
+            >
+              <img
+                src={r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : '/placeholder.svg'}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-10 h-14 object-cover rounded-lg bg-white/5 shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-sm truncate text-white">{r.title || r.name}</p>
+                <p className="text-xs text-white/60 tabular-nums mt-0.5">
+                  {r.media_type === 'tv' ? 'TV Series' : 'Movie'} ·{' '}
+                  {(r.release_date || r.first_air_date)?.slice(0, 4) || 'N/A'}
+                  {r.vote_average ? ` · ★ ${r.vote_average.toFixed(1)}` : ''}
+                </p>
+              </div>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={onViewAll}
+          className="w-full p-3 text-xs font-semibold text-primary hover:bg-white/[0.08] transition-colors border-t border-white/10"
+        >
+          View all results for "{searchQuery}"
+        </button>
+      </>
+    )}
+  </div>
 );
 
 export const Navbar = () => {
@@ -273,13 +328,10 @@ export const Navbar = () => {
     }
   };
 
-  const handleResultClick = (result: SearchResult) => {
+  const handleResultSelect = () => {
     setShowDropdown(false);
     setSearchQuery('');
     setIsSearchOpen(false);
-    const type = result.media_type === 'tv' ? 'tv' : 'movie';
-    const slug = slugify(result.title || result.name || '');
-    navigate(`/${type}/${result.id}/${slug}`);
   };
 
   const navLinks = [
@@ -288,56 +340,10 @@ export const Navbar = () => {
     { to: '/series', label: 'TV shows', Icon: TvTabIcon },
     { to: '/anime', label: 'Anime', Icon: AnimeTabIcon },
     { to: '/my-list', label: 'My List', Icon: MyListTabIcon },
-    { to: '/history', label: 'History', Icon: HistoryTabIcon },
   ];
 
   const isActive = (to: string) =>
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
-
-  const SearchDropdown = () => (
-    <div
-      className={`absolute top-full right-0 left-0 md:left-auto md:w-[22rem] mt-2.5 glass-strong rounded-2xl overflow-y-auto overflow-x-hidden max-h-[60vh] z-50 transition-all duration-200 ${
-        showDropdown && (searchResults.length > 0 || isSearching)
-          ? 'opacity-100 translate-y-0'
-          : 'opacity-0 -translate-y-2 pointer-events-none'
-      }`}
-    >
-      {searchResults.length === 0 && !isSearching ? (
-        <div className="p-4 text-sm text-white/60">No titles found</div>
-      ) : (
-        <>
-          {searchResults.map((r) => (
-            <button
-              key={`${r.media_type}-${r.id}`}
-              onClick={() => handleResultClick(r)}
-              className="w-full flex items-center gap-3 p-2.5 hover:bg-white/[0.08] transition-colors text-left"
-            >
-              <img
-                src={r.poster_path ? `https://image.tmdb.org/t/p/w92${r.poster_path}` : '/placeholder.svg'}
-                alt=""
-                referrerPolicy="no-referrer"
-                className="w-10 h-14 object-cover rounded-lg bg-white/5 shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm truncate text-white">{r.title || r.name}</p>
-                <p className="text-xs text-white/60 tabular-nums mt-0.5">
-                  {r.media_type === 'tv' ? 'TV Series' : 'Movie'} ·{' '}
-                  {(r.release_date || r.first_air_date)?.slice(0, 4) || 'N/A'}
-                  {r.vote_average ? ` · ★ ${r.vote_average.toFixed(1)}` : ''}
-                </p>
-              </div>
-            </button>
-          ))}
-          <button
-            onClick={handleSearch}
-            className="w-full p-3 text-xs font-semibold text-primary hover:bg-white/[0.08] transition-colors border-t border-white/10"
-          >
-            View all results for "{searchQuery}"
-          </button>
-        </>
-      )}
-    </div>
-  );
 
   return (
     <>
@@ -345,7 +351,7 @@ export const Navbar = () => {
         ref={headerRef}
         data-scrolled={isScrolled ? 'true' : 'false'}
         style={{ top: bannerHeight }}
-        className="site-header"
+        className={`site-header ${isSearchOpen ? '!z-[70]' : ''}`}
       >
         <div className="shell gutter relative flex h-full items-center justify-between gap-4">
           {/* Left: Existing MoviesHubSL text logo with hover glitch */}
@@ -443,7 +449,16 @@ export const Navbar = () => {
                   )}
                 </form>
               </div>
-              {isSearchOpen && <SearchDropdown />}
+              {isSearchOpen && (
+                <SearchDropdownMenu
+                  showDropdown={showDropdown}
+                  searchResults={searchResults}
+                  isSearching={isSearching}
+                  searchQuery={searchQuery}
+                  onSelectResult={handleResultSelect}
+                  onViewAll={handleSearch}
+                />
+              )}
             </div>
 
             {/* Mobile: Floating liquid glass search + menu capsule */}
@@ -528,9 +543,18 @@ export const Navbar = () => {
                 )
               )}
             </form>
-            <div className="relative">
-              <SearchDropdown />
-            </div>
+            {isSearchOpen && (
+              <div className="relative">
+                <SearchDropdownMenu
+                  showDropdown={showDropdown}
+                  searchResults={searchResults}
+                  isSearching={isSearching}
+                  searchQuery={searchQuery}
+                  onSelectResult={handleResultSelect}
+                  onViewAll={handleSearch}
+                />
+              </div>
+            )}
           </div>
         </div>
       </header>

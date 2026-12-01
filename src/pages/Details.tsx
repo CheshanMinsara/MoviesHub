@@ -110,41 +110,6 @@ export interface CrewMember {
   profile_path: string | null;
 }
 
-interface WatchHistoryItem extends Movie {
-  media_type: 'movie' | 'tv';
-  lastWatched: string;
-  lastSeason?: number;
-  lastEpisode?: number;
-  runtime?: number;
-  genres?: { id: number; name: string }[];
-}
-
-const addToWatchHistory = (
-  movie: Movie,
-  mediaType: 'movie' | 'tv',
-  details?: MovieDetails,
-  season?: number,
-  episode?: number,
-) => {
-  const history = localStorage.getItem('watchHistory');
-  let watchHistory: WatchHistoryItem[] = history ? JSON.parse(history) : [];
-
-  watchHistory = watchHistory.filter((m) => !(m.id === movie.id && m.media_type === mediaType));
-
-  const historyItem: WatchHistoryItem = {
-    ...movie,
-    media_type: mediaType,
-    lastWatched: new Date().toISOString(),
-    runtime: details?.runtime,
-    genres: details?.genres,
-    ...(mediaType === 'tv' && { lastSeason: season, lastEpisode: episode }),
-  };
-
-  watchHistory.unshift(historyItem);
-  watchHistory = watchHistory.slice(0, 1000);
-  localStorage.setItem('watchHistory', JSON.stringify(watchHistory));
-};
-
 const formatCurrencyCompact = (amount: number) => {
   if (amount >= 1_000_000_000) return `$${(amount / 1_000_000_000).toFixed(2).replace(/\.00$/, '')} billion`;
   if (amount >= 1_000_000) return `$${(amount / 1_000_000).toFixed(1).replace(/\.0$/, '')} million`;
@@ -469,25 +434,8 @@ const Details = () => {
         isFutureIsoDate(targetAirDate) ||
         Boolean(details?.status && PRE_RELEASE_STATUSES.has(details.status) && !targetAirDate);
 
-      if (details && !isFutureTarget) {
-        const movie: Movie = {
-          id: details.id,
-          title: details.title || details.name,
-          poster_path: details.poster_path,
-          overview: details.overview,
-          backdrop_path: details.backdrop_path,
-          vote_average: details.vote_average,
-        };
-        addToWatchHistory(
-          movie,
-          type as 'movie' | 'tv',
-          details,
-          type === 'tv' ? selectedSeason : undefined,
-          type === 'tv' ? targetEpisode : undefined,
-        );
-        if (type === 'tv') {
-          markWatched(selectedSeason, targetEpisode);
-        }
+      if (details && !isFutureTarget && type === 'tv') {
+        markWatched(selectedSeason, targetEpisode);
       }
       setShowPlayer(true);
       setTimeout(() => {
@@ -547,7 +495,7 @@ const Details = () => {
     }
   }, [isLoading, details, searchParams, showPlayer, handleWatchNow]);
 
-  // Update history when episode changes for TV shows (only once aired)
+  // Mark TV episode as watched when aired and active in player
   useEffect(() => {
     if (showPlayer && details && type === 'tv') {
       const activeEp = episodes.find((ep) => ep.episode_number === selectedEpisode);
@@ -558,15 +506,6 @@ const Details = () => {
         Boolean(details.status && PRE_RELEASE_STATUSES.has(details.status) && !targetAirDate);
       if (isFutureEp) return;
 
-      const movie: Movie = {
-        id: details.id,
-        title: details.title || details.name,
-        poster_path: details.poster_path,
-        overview: details.overview,
-        backdrop_path: details.backdrop_path,
-        vote_average: details.vote_average,
-      };
-      addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
       markWatched(selectedSeason, selectedEpisode);
     }
   }, [selectedSeason, selectedEpisode, showPlayer, details, episodes, type, markWatched]);
@@ -1086,7 +1025,7 @@ const Details = () => {
               )}
             </div>
 
-            <div className="max-w-5xl mx-auto">
+            <div className="max-w-5xl mx-auto relative z-0 isolate">
               <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-[#050505]">
                 {isTargetUnreleased ? (
                   <div className="relative flex h-full w-full flex-col items-center justify-center px-6 py-8 text-center">

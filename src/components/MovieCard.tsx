@@ -33,8 +33,6 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
     });
   };
 
-  const extendedMovie = movie as Movie & { lastSeason?: number; lastEpisode?: number };
-
   return (
     <div
       className="flicx-card group opacity-0 animate-fade-in-up"
@@ -52,13 +50,6 @@ export const MovieCard = ({ movie, index = 0, mediaType: overrideType }: MovieCa
               referrerPolicy="no-referrer"
             />
           </span>
-
-          {/* Continue Watching Episode Progress Badge */}
-          {extendedMovie.lastSeason && extendedMovie.lastEpisode && (
-            <span className="absolute bottom-2.5 left-2.5 z-10 rounded-full bg-black/75 backdrop-blur-md border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white tabular-nums transition-opacity duration-200 group-hover:opacity-0">
-              S{extendedMovie.lastSeason} · E{extendedMovie.lastEpisode}
-            </span>
-          )}
 
           {/* Flicx Hover Scrim Overlay (.card-over) */}
           <span className="card-over">

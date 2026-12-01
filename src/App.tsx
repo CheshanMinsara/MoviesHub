@@ -13,7 +13,6 @@ import Series from "./pages/Series";
 import Anime from "./pages/Anime";
 import Details from "./pages/Details";
 import Search from "./pages/Search";
-import History from "./pages/History";
 import MyList from "./pages/MyList";
 import Contact from "./pages/Contact";
 import Terms from "./pages/Terms";
@@ -118,7 +117,6 @@ const AppContent = () => {
           <Route path="/series" element={<Series />} />
           <Route path="/anime" element={<Anime />} />
           <Route path="/my-list" element={<MyList />} />
-          <Route path="/history" element={<History />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/disclaimer" element={<Disclaimer />} />

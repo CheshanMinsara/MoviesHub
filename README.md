@@ -17,8 +17,8 @@ MoviesHubSL is a dark-cinema movie, TV series, and anime streaming discovery web
 - **Detailed Title Cover & Single-Server Player**
   - Displays official title logos, age ratings, runtime, storyline, production crew, box-office stats, circular cast/crew portraits, trailers, and recommendations.
   - Integrated single-server video player (`vidfast.vc`) with backdrop accent theming, native coming-soon release notices for unreleased titles, a TV season/episode viewer, and watched-episode tracking.
-- **Personal Library & Watch Tracking**
-  - Client-side persistence (`localStorage`) for **Continue Watching** (including `S·E` resume badges), **My List**, **Watch History** stats, and 5-star personal ratings.
+- **Personal Library & Episode Progress**
+  - Client-side persistence (`localStorage`) for **My List** and watched-episode progress.
 - **PWA & Graceful Fallback**
   - Installable Progressive Web App via `vite-plugin-pwa`, backed by an offline local fallback catalog if `VITE_TMDB_API_KEY` is not set or the TMDB API is unreachable.
 
@@ -40,12 +40,11 @@ MoviesHubSL is a dark-cinema movie, TV series, and anime streaming discovery web
 
 | Path | Description |
 | --- | --- |
-| `/` | Homepage hero carousel, Continue Watching, Trending, Top Rated, Trailers, Now Playing, Upcoming, and Popular TV rows |
+| `/` | Homepage hero carousel, Trending, Top Rated, Trailers, Now Playing, Upcoming, and Popular TV rows |
 | `/movies` | Filterable movie catalog with infinite scroll |
 | `/series` | Filterable TV series catalog with infinite scroll |
 | `/anime` | Japanese animation catalog with genre, year, and sort filters |
 | `/my-list` | Saved watchlist stored locally |
-| `/history` | Recently watched titles and watch progress summary |
 | `/search` | Full-page TMDB search results |
 | `/:type/:id/:slug` | Title cover details, dual-server player, episodes, cast/crew, trailers, and recommendations |
 | `/contact` | Contact form powered by EmailJS |

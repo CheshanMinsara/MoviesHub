@@ -30,7 +30,6 @@ export const Footer = () => {
               <li><Link to="/series" className="text-white/55 hover:text-white transition-colors">TV Shows</Link></li>
               <li><Link to="/anime" className="text-white/55 hover:text-white transition-colors">Anime</Link></li>
               <li><Link to="/my-list" className="text-white/55 hover:text-white transition-colors">My List</Link></li>
-              <li><Link to="/history" className="text-white/55 hover:text-white transition-colors">History</Link></li>
             </ul>
           </div>
 
