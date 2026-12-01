@@ -2,7 +2,7 @@
 
 **Live Site:** [movieshubsl.netlify.app](https://movieshubsl.netlify.app/)
 
-MoviesHubSL is a dark-cinema movie, TV series, and anime streaming discovery web application built with React, TypeScript, Vite, and Tailwind CSS. It combines TMDB metadata, official title artwork, dual-server playback, and local-first watch tracking inside a responsive layout.
+MoviesHubSL is a dark-cinema movie, TV series, and anime streaming discovery web application built with React, TypeScript, Vite, and Tailwind CSS. It combines TMDB metadata, official title artwork, single-server adaptive playback, and local-first watch tracking inside a responsive layout.
 
 ---
 
@@ -14,9 +14,9 @@ MoviesHubSL is a dark-cinema movie, TV series, and anime streaming discovery web
   - Floating navigation pill and expandable search bar (`/` or `Ctrl/Cmd + K`) with debounced TMDB autocomplete results.
 - **Catalog Filtering & Infinite Scroll**
   - Dedicated **Movies**, **TV Shows**, and **Anime** pages with filtering by genre, release year, language, country, and sort order.
-- **Detailed Title Cover & Dual-Server Player**
+- **Detailed Title Cover & Single-Server Player**
   - Displays official title logos, age ratings, runtime, storyline, production crew, box-office stats, circular cast/crew portraits, trailers, and recommendations.
-  - Integrated two-server video player (**Server 1** via `vidfast.vc` and **Server 2** via `embed.vidrift.net`) with backdrop accent theming, a TV season/episode viewer, and watched-episode tracking.
+  - Integrated single-server video player (`vidfast.vc`) with backdrop accent theming, native coming-soon release notices for unreleased titles, a TV season/episode viewer, and watched-episode tracking.
 - **Personal Library & Watch Tracking**
   - Client-side persistence (`localStorage`) for **Continue Watching** (including `S·E` resume badges), **My List**, **Watch History** stats, and 5-star personal ratings.
 - **PWA & Graceful Fallback**

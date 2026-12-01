@@ -63,6 +63,38 @@ const getVideoUrl = (
   return `https://vidfast.vc/movie/${tmdbId}?${params.toString()}`;
 };
 
+const PRE_RELEASE_STATUSES = new Set(['Planned', 'In Production', 'Post Production', 'Rumored']);
+
+const getTodayLocalIso = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+};
+
+const isFutureIsoDate = (dateStr?: string | null) =>
+  Boolean(dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr) && dateStr > getTodayLocalIso());
+
+const formatShortReleaseDate = (dateStr?: string | null) => {
+  if (!dateStr) return '';
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T00:00:00`) : new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const formatCompactAirDate = (dateStr?: string | null) => {
+  if (!dateStr) return '';
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.test(dateStr) ? new Date(`${dateStr}T00:00:00`) : new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+};
+
 export interface CastMember {
   id: number;
   name: string;
@@ -427,7 +459,17 @@ const Details = () => {
         setSelectedServer(serverOverride);
         setPlayerLoading(true);
       }
-      if (details) {
+      const episodeMatch = type === 'tv' ? episodes.find((ep) => ep.episode_number === targetEpisode) : undefined;
+      const seasonMatch = type === 'tv' ? details?.seasons?.find((s) => s.season_number === selectedSeason) : undefined;
+      const targetAirDate =
+        type === 'tv'
+          ? episodeMatch?.air_date || seasonMatch?.air_date || details?.first_air_date
+          : details?.release_date;
+      const isFutureTarget =
+        isFutureIsoDate(targetAirDate) ||
+        Boolean(details?.status && PRE_RELEASE_STATUSES.has(details.status) && !targetAirDate);
+
+      if (details && !isFutureTarget) {
         const movie: Movie = {
           id: details.id,
           title: details.title || details.name,
@@ -452,7 +494,7 @@ const Details = () => {
         playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 100);
     },
-    [details, type, selectedSeason, selectedEpisode, markWatched],
+    [details, episodes, type, selectedSeason, selectedEpisode, markWatched],
   );
 
   // Advance only when an actual TV episode (>60s) finishes playing cleanly
@@ -505,9 +547,17 @@ const Details = () => {
     }
   }, [isLoading, details, searchParams, showPlayer, handleWatchNow]);
 
-  // Update history when episode changes for TV shows
+  // Update history when episode changes for TV shows (only once aired)
   useEffect(() => {
     if (showPlayer && details && type === 'tv') {
+      const activeEp = episodes.find((ep) => ep.episode_number === selectedEpisode);
+      const seasonMatch = details.seasons?.find((s) => s.season_number === selectedSeason);
+      const targetAirDate = activeEp?.air_date || seasonMatch?.air_date || details.first_air_date;
+      const isFutureEp =
+        isFutureIsoDate(targetAirDate) ||
+        Boolean(details.status && PRE_RELEASE_STATUSES.has(details.status) && !targetAirDate);
+      if (isFutureEp) return;
+
       const movie: Movie = {
         id: details.id,
         title: details.title || details.name,
@@ -519,7 +569,7 @@ const Details = () => {
       addToWatchHistory(movie, 'tv', details, selectedSeason, selectedEpisode);
       markWatched(selectedSeason, selectedEpisode);
     }
-  }, [selectedSeason, selectedEpisode, showPlayer, details, type, markWatched]);
+  }, [selectedSeason, selectedEpisode, showPlayer, details, episodes, type, markWatched]);
 
   useEffect(() => {
     if (showPlayer) setPlayerLoading(true);
@@ -660,6 +710,25 @@ const Details = () => {
       id: i + 1,
       episode_count: 0,
     }));
+
+  const activeEpisodeData =
+    type === 'tv' ? episodes.find((ep) => ep.episode_number === selectedEpisode) : undefined;
+  const activeSeasonData =
+    type === 'tv' ? seasons.find((s) => s.season_number === selectedSeason) : undefined;
+  const activeReleaseDate =
+    type === 'tv'
+      ? activeEpisodeData?.air_date || activeSeasonData?.air_date || details.first_air_date
+      : details.release_date;
+  const isTargetUnreleased =
+    isFutureIsoDate(activeReleaseDate) ||
+    Boolean(details.status && PRE_RELEASE_STATUSES.has(details.status) && !activeReleaseDate);
+  const unreleasedHeading =
+    type === 'tv'
+      ? `Season ${selectedSeason} · Episode ${selectedEpisode} Not Out Yet`
+      : 'Not Out Yet';
+  const unreleasedScheduleText = activeReleaseDate
+    ? `Releases ${formatShortReleaseDate(activeReleaseDate)}`
+    : 'Release date to be announced';
 
   const ambientStyle: React.CSSProperties = {
     ...(ambientRgb
@@ -930,47 +999,51 @@ const Details = () => {
         {/* Video Player & Episode Picker (Server 1 & Server 2) */}
         {showPlayer && (
           <div ref={playerRef} className="shell gutter pt-8 pb-6 scroll-mt-24">
-            <div className="glass mb-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
-              <Info className="h-4 w-4 text-primary shrink-0" />
-              <p className="text-white/80">
-                Stream not loading? Switch between{' '}
-                <span className="font-semibold text-primary">Server 1</span> and{' '}
-                <span className="font-semibold text-primary">Server 2</span> below.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-              <div className="flex items-center gap-3 flex-wrap">
-                <span className="text-xs font-semibold uppercase tracking-wider text-white/55">
-                  Server
-                </span>
-                <div className="capsule capsule-sm">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServer(1);
-                      setPlayerLoading(true);
-                    }}
-                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
-                      selectedServer === 1 ? 'capsule-btn-lit' : ''
-                    }`}
-                  >
-                    Server 1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedServer(2);
-                      setPlayerLoading(true);
-                    }}
-                    className={`capsule-btn capsule-btn-text !h-9 text-xs ${
-                      selectedServer === 2 ? 'capsule-btn-lit' : ''
-                    }`}
-                  >
-                    Server 2
-                  </button>
-                </div>
+            {!isTargetUnreleased && (
+              <div className="glass mb-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
+                <Info className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-white/80">
+                  Stream not loading? Switch between{' '}
+                  <span className="font-semibold text-primary">Server 1</span> and{' '}
+                  <span className="font-semibold text-primary">Server 2</span> below.
+                </p>
               </div>
+            )}
+
+            <div className={`flex flex-wrap items-center gap-4 mb-6 ${isTargetUnreleased ? 'justify-end' : 'justify-between'}`}>
+              {!isTargetUnreleased && (
+                <div className="flex items-center gap-3 flex-wrap">
+                  <span className="text-xs font-semibold uppercase tracking-wider text-white/55">
+                    Server
+                  </span>
+                  <div className="capsule capsule-sm">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedServer(1);
+                        setPlayerLoading(true);
+                      }}
+                      className={`capsule-btn capsule-btn-text !h-9 text-xs ${
+                        selectedServer === 1 ? 'capsule-btn-lit' : ''
+                      }`}
+                    >
+                      Server 1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedServer(2);
+                        setPlayerLoading(true);
+                      }}
+                      className={`capsule-btn capsule-btn-text !h-9 text-xs ${
+                        selectedServer === 2 ? 'capsule-btn-lit' : ''
+                      }`}
+                    >
+                      Server 2
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {type === 'tv' && seasons.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1014,22 +1087,69 @@ const Details = () => {
             </div>
 
             <div className="max-w-5xl mx-auto">
-              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-black">
-                {playerLoading && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
-                    <div className="w-11 h-11 border-4 border-primary/25 border-t-primary rounded-full animate-spin" />
+              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-[#050505]">
+                {isTargetUnreleased ? (
+                  <div className="relative flex h-full w-full flex-col items-center justify-center px-6 py-8 text-center">
+                    {details.backdrop_path && (
+                      <img
+                        src={tmdb.getBackdropUrl(details.backdrop_path)}
+                        alt=""
+                        aria-hidden="true"
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 h-full w-full object-cover opacity-20 blur-sm scale-105 pointer-events-none"
+                      />
+                    )}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/70 pointer-events-none"
+                    />
+                    <div className="relative z-10 max-w-md flex flex-col items-center">
+                      <div
+                        className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border bg-black/50"
+                        style={{
+                          borderColor: 'color-mix(in srgb, var(--title-accent, #e0b386) 45%, transparent)',
+                          color: 'var(--title-accent, #e0b386)',
+                        }}
+                      >
+                        <Calendar className="h-5 w-5" />
+                      </div>
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-white text-balance">
+                        {unreleasedHeading}
+                      </h3>
+                      <p className="mt-2 text-sm text-white/70 tabular-nums">
+                        {unreleasedScheduleText}. Check back then.
+                      </p>
+                      {trailerKey && (
+                        <button
+                          type="button"
+                          onClick={() => setTrailerDialogOpen(true)}
+                          className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                        >
+                          <Film className="h-4 w-4" style={{ color: 'var(--title-accent, #e0b386)' }} />
+                          <span>Watch Trailer</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    {playerLoading && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
+                        <div className="w-11 h-11 border-4 border-primary/25 border-t-primary rounded-full animate-spin" />
+                      </div>
+                    )}
+                    <iframe
+                      key={`${selectedServer}-${type}-${id}-${selectedSeason}-${selectedEpisode}`}
+                      src={videoUrl}
+                      title={title}
+                      className="absolute top-0 left-0 w-full h-full bg-black"
+                      allowFullScreen
+                      allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
+                      style={{ border: 'none', width: '100%', height: '100%' }}
+                      onLoad={() => setPlayerLoading(false)}
+                    />
+                  </>
                 )}
-                <iframe
-                  key={`${selectedServer}-${type}-${id}-${selectedSeason}-${selectedEpisode}`}
-                  src={videoUrl}
-                  title={title}
-                  className="absolute top-0 left-0 w-full h-full bg-black"
-                  allowFullScreen
-                  allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
-                  style={{ border: 'none', width: '100%', height: '100%' }}
-                  onLoad={() => setPlayerLoading(false)}
-                />
               </div>
             </div>
           </div>
@@ -1113,6 +1233,8 @@ const Details = () => {
                     {episodes.map((ep) => {
                       const watched = isWatched(selectedSeason, ep.episode_number);
                       const isActive = showPlayer && selectedEpisode === ep.episode_number;
+                      const isUpcomingEp = isFutureIsoDate(ep.air_date || activeSeasonData?.air_date);
+                      const epAirDate = ep.air_date || activeSeasonData?.air_date;
                       const stillSrc = ep.still_path
                         ? tmdb.getImageUrl(ep.still_path, 'w780')
                         : details.backdrop_path
@@ -1157,28 +1279,34 @@ const Details = () => {
                                   }`}
                                 >
                                   <span className="glass flex h-10 w-10 items-center justify-center rounded-full text-white shadow-lg transition-transform duration-200 group-hover/ep:scale-110">
-                                    <Play className="h-4 w-4 fill-current ml-0.5" />
+                                    {isUpcomingEp ? (
+                                      <Calendar className="h-4 w-4" />
+                                    ) : (
+                                      <Play className="h-4 w-4 fill-current ml-0.5" />
+                                    )}
                                   </span>
                                 </div>
                               </div>
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleWatched(selectedSeason, ep.episode_number);
-                              }}
-                              aria-label={watched ? 'Mark as unwatched' : 'Mark as watched'}
-                              title={watched ? 'Watched (click to toggle)' : 'Mark as watched'}
-                              className={`absolute top-2.5 right-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 ${
-                                watched
-                                  ? 'bg-primary border-transparent text-[#140b02] opacity-100'
-                                  : 'bg-black/65 border-white/20 text-white opacity-0 group-hover/ep:opacity-100 hover:bg-white/20'
-                              }`}
-                            >
-                              <Check className="h-3.5 w-3.5" />
-                            </button>
+                            {!isUpcomingEp && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleWatched(selectedSeason, ep.episode_number);
+                                }}
+                                aria-label={watched ? 'Mark as unwatched' : 'Mark as watched'}
+                                title={watched ? 'Watched (click to toggle)' : 'Mark as watched'}
+                                className={`absolute top-2.5 right-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-full border backdrop-blur-md transition-all duration-200 ${
+                                  watched
+                                    ? 'bg-primary border-transparent text-[#140b02] opacity-100'
+                                    : 'bg-black/65 border-white/20 text-white opacity-0 group-hover/ep:opacity-100 hover:bg-white/20'
+                                }`}
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                              </button>
+                            )}
                           </div>
 
                           <button
@@ -1189,7 +1317,11 @@ const Details = () => {
                             <div className="flex items-center justify-between gap-2 text-xs text-white/55 tabular-nums">
                               <span>
                                 Episode {ep.episode_number}
-                                {ep.runtime ? ` · ${ep.runtime}m` : ''}
+                                {isUpcomingEp && epAirDate
+                                  ? ` · Releases ${formatCompactAirDate(epAirDate)}`
+                                  : ep.runtime
+                                    ? ` · ${ep.runtime}m`
+                                    : ''}
                               </span>
                               {typeof ep.vote_average === 'number' && ep.vote_average > 0 && (
                                 <span className="inline-flex items-center gap-1 font-semibold text-white/90">
