@@ -5,19 +5,16 @@ import "./index.css";
 
 createRoot(document.getElementById("root")!).render(<App />);
 
-const isDirectPlay = window.location.search.includes('play=1');
-const splashDelayMs = isDirectPlay ? 150 : 2500;
-
-// Hide splash after 2.5s (or immediately for direct playback)
+// Hide splash after 2.5s to show off the cool marquee animation
 setTimeout(() => {
   requestAnimationFrame(() => {
     const splash = document.getElementById("app-splash");
     if (splash) {
       splash.classList.add("hide");
-      setTimeout(() => splash.remove(), isDirectPlay ? 150 : 400);
+      setTimeout(() => splash.remove(), 400);
     }
   });
-}, splashDelayMs);
+}, 2500);
 
 
 registerSW({ immediate: true });

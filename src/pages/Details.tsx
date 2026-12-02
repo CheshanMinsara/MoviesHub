@@ -20,7 +20,6 @@ import {
   Layers,
   ChevronLeft,
   ChevronRight,
-  RotateCw,
 } from 'lucide-react';
 import { useMyList } from '@/hooks/use-my-list';
 import { useWatchedEpisodes } from '@/hooks/use-watched-episodes';
@@ -201,16 +200,11 @@ const Details = () => {
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
   const [playerLoading, setPlayerLoading] = useState(true);
   const [selectedServer, setSelectedServer] = useState<1 | 2>(1);
-  const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
-  const [playerSlowHint, setPlayerSlowHint] = useState(false);
-  const [playerThemeHex, setPlayerThemeHex] = useState('e0b386');
   const [trailerKey, setTrailerKey] = useState<string | null>(null);
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(false);
   const trailerIframeRef = useRef<HTMLIFrameElement>(null);
   const playerRef = useRef<HTMLDivElement>(null);
   const episodeRailRef = useRef<HTMLDivElement>(null);
-  const hasReceivedPlayerEventRef = useRef(false);
-  const scrollTimerRef = useRef<number | null>(null);
   const [canEpPrev, setCanEpPrev] = useState(false);
   const [canEpNext, setCanEpNext] = useState(false);
   const { isInList, toggle } = useMyList();
@@ -318,23 +312,13 @@ const Details = () => {
     }
   };
 
-  const slugRef = useRef(slug);
-  slugRef.current = slug;
-
   useEffect(() => {
-    let cancelled = false;
-
     const fetchDetails = async () => {
       if (!type || !id) return;
 
       try {
         setIsLoading(true);
         setShowPlayer(false);
-        setSelectedSeason(1);
-        setSelectedEpisode(1);
-        setEpisodes([]);
-        setPlayerReloadNonce(0);
-        setPlayerSlowHint(false);
         setIsTrailerPlaying(false);
         setTrailerKey(null);
         setTitleLogoPath(null);
@@ -345,8 +329,6 @@ const Details = () => {
           tmdb.getVideos(type, numId).catch(() => []),
           tmdb.getImages(type, numId).catch(() => ({ posters: [], backdrops: [], logos: [] })),
         ]);
-        if (cancelled) return;
-
         setDetails(data);
         setCast(creditsData.cast);
         setCrew(creditsData.crew || []);
@@ -366,49 +348,45 @@ const Details = () => {
         setTrailerKey(trailer ? trailer.key : null);
 
         const expectedSlug = slugify(data.title || data.name);
-        if (slugRef.current !== expectedSlug) {
-          const currentPlayParam = new URLSearchParams(window.location.search).get('play');
-          const query = currentPlayParam ? '?play=1' : '';
+        if (slug !== expectedSlug) {
+          const query = searchParams.get('play') ? '?play=1' : '';
           navigate(`/${type}/${id}/${expectedSlug}${query}`, { replace: true });
+        }
+
+        if (type === 'tv' && data.number_of_seasons) {
+          setSelectedSeason(1);
+          setSelectedEpisode(1);
+          const seasonData = await tmdb.getSeasonDetails(numId, 1);
+          setEpisodes(seasonData.episodes);
         }
       } catch (error) {
         console.error('Error fetching details:', error);
       } finally {
-        if (!cancelled) setIsLoading(false);
+        setIsLoading(false);
       }
     };
 
     fetchDetails();
-    return () => {
-      cancelled = true;
-    };
-  }, [type, id, navigate]);
+  }, [type, id, slug, navigate, searchParams]);
 
   useEffect(() => {
-    let cancelled = false;
-
     const fetchEpisodes = async () => {
       if (type !== 'tv' || !id) return;
 
       setLoadingEpisodes(true);
       try {
         const seasonData = await tmdb.getSeasonDetails(parseInt(id), selectedSeason);
-        if (!cancelled) {
-          setEpisodes(seasonData.episodes);
-        }
+        setEpisodes(seasonData.episodes);
       } catch (error) {
         console.error('Error fetching episodes:', error);
       } finally {
-        if (!cancelled) setLoadingEpisodes(false);
+        setLoadingEpisodes(false);
       }
     };
 
     if (selectedSeason > 0) {
       fetchEpisodes();
     }
-    return () => {
-      cancelled = true;
-    };
   }, [selectedSeason, type, id]);
 
   const updateEpisodeArrows = useCallback(() => {
@@ -436,29 +414,6 @@ const Details = () => {
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: 'smooth' });
   }, []);
 
-  const latestThemeHex = getReadableAccentHex(ambientRgb);
-
-  useEffect(() => {
-    if (!showPlayer) {
-      setPlayerThemeHex(latestThemeHex);
-    }
-  }, [latestThemeHex, showPlayer]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollTimerRef.current !== null) {
-        window.clearTimeout(scrollTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleReloadPlayer = useCallback(() => {
-    hasReceivedPlayerEventRef.current = false;
-    setPlayerSlowHint(false);
-    setPlayerLoading(true);
-    setPlayerReloadNonce((n) => n + 1);
-  }, []);
-
   const handleWatchNow = useCallback(
     (serverOverride?: 1 | 2, episodeOverride?: number) => {
       const targetEpisode = episodeOverride ?? selectedEpisode;
@@ -469,12 +424,6 @@ const Details = () => {
         setSelectedServer(serverOverride);
         setPlayerLoading(true);
       }
-      if (!showPlayer) {
-        setPlayerThemeHex(latestThemeHex);
-      }
-      hasReceivedPlayerEventRef.current = false;
-      setPlayerSlowHint(false);
-
       const episodeMatch = type === 'tv' ? episodes.find((ep) => ep.episode_number === targetEpisode) : undefined;
       const seasonMatch = type === 'tv' ? details?.seasons?.find((s) => s.season_number === selectedSeason) : undefined;
       const targetAirDate =
@@ -489,41 +438,22 @@ const Details = () => {
         markWatched(selectedSeason, targetEpisode);
       }
       setShowPlayer(true);
-      if (scrollTimerRef.current !== null) {
-        window.clearTimeout(scrollTimerRef.current);
-      }
-      scrollTimerRef.current = window.setTimeout(() => {
+      setTimeout(() => {
         playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 60);
+      }, 100);
     },
-    [details, episodes, latestThemeHex, markWatched, selectedEpisode, selectedSeason, showPlayer, type],
+    [details, episodes, type, selectedSeason, selectedEpisode, markWatched],
   );
 
-  const episodesRef = useRef(episodes);
-  episodesRef.current = episodes;
-  const detailsRef = useRef(details);
-  detailsRef.current = details;
-  const selectedSeasonRef = useRef(selectedSeason);
-  selectedSeasonRef.current = selectedSeason;
-  const selectedEpisodeRef = useRef(selectedEpisode);
-  selectedEpisodeRef.current = selectedEpisode;
-  const markWatchedRef = useRef(markWatched);
-  markWatchedRef.current = markWatched;
-
-  // Listen to VidFast PLAYER_EVENT to clear loading immediately and advance clean TV episode endings
+  // Advance only when an actual TV episode (>60s) finishes playing cleanly
   useEffect(() => {
-    if (!showPlayer) return;
+    if (!showPlayer || type !== 'tv') return;
 
     const handlePlayerMessage = (event: MessageEvent) => {
       if (event.origin !== 'https://vidfast.vc') return;
       const payload = event.data;
       if (!payload || typeof payload !== 'object' || payload.type !== 'PLAYER_EVENT') return;
 
-      hasReceivedPlayerEventRef.current = true;
-      setPlayerLoading(false);
-      setPlayerSlowHint(false);
-
-      if (type !== 'tv') return;
       const mediaData = payload.data;
       if (!mediaData || typeof mediaData !== 'object') return;
       if (Number(mediaData.tmdbId) !== Number(id)) return;
@@ -539,27 +469,24 @@ const Details = () => {
 
       if (!isRealEnd) return;
 
-      const currentEpisodes = episodesRef.current;
-      const currentSeason = selectedSeasonRef.current;
-      const currentEpisode = selectedEpisodeRef.current;
-      const currentIdx = currentEpisodes.findIndex((ep) => ep.episode_number === currentEpisode);
-      if (currentIdx !== -1 && currentIdx + 1 < currentEpisodes.length) {
-        const nextEp = currentEpisodes[currentIdx + 1].episode_number;
+      const currentIdx = episodes.findIndex((ep) => ep.episode_number === selectedEpisode);
+      if (currentIdx !== -1 && currentIdx + 1 < episodes.length) {
+        const nextEp = episodes[currentIdx + 1].episode_number;
         setSelectedEpisode(nextEp);
-        markWatchedRef.current(currentSeason, nextEp);
-      } else if (detailsRef.current?.seasons) {
-        const nextSeason = detailsRef.current.seasons.find((s) => s.season_number === currentSeason + 1);
+        markWatched(selectedSeason, nextEp);
+      } else if (details?.seasons) {
+        const nextSeason = details.seasons.find((s) => s.season_number === selectedSeason + 1);
         if (nextSeason) {
           setSelectedSeason(nextSeason.season_number);
           setSelectedEpisode(1);
-          markWatchedRef.current(nextSeason.season_number, 1);
+          markWatched(nextSeason.season_number, 1);
         }
       }
     };
 
     window.addEventListener('message', handlePlayerMessage);
     return () => window.removeEventListener('message', handlePlayerMessage);
-  }, [showPlayer, type, id]);
+  }, [showPlayer, type, id, episodes, details, selectedSeason, selectedEpisode, markWatched]);
 
   // Auto-open player if navigated with ?play=1 from Hero Play button
   useEffect(() => {
@@ -583,33 +510,9 @@ const Details = () => {
     }
   }, [selectedSeason, selectedEpisode, showPlayer, details, episodes, type, markWatched]);
 
-  // Never allow the loading spinner to block the player if subresources delay iframe onLoad
   useEffect(() => {
-    if (!showPlayer) return;
-    hasReceivedPlayerEventRef.current = false;
-    setPlayerSlowHint(false);
-    setPlayerLoading(true);
-
-    const spinnerFallbackTimer = window.setTimeout(() => {
-      setPlayerLoading(false);
-    }, 2500);
-
-    const slowHintTimer =
-      selectedServer === 1
-        ? window.setTimeout(() => {
-            if (!hasReceivedPlayerEventRef.current) {
-              setPlayerSlowHint(true);
-            }
-          }, 9000)
-        : undefined;
-
-    return () => {
-      window.clearTimeout(spinnerFallbackTimer);
-      if (slowHintTimer !== undefined) {
-        window.clearTimeout(slowHintTimer);
-      }
-    };
-  }, [selectedServer, selectedSeason, selectedEpisode, playerReloadNonce, showPlayer]);
+    if (showPlayer) setPlayerLoading(true);
+  }, [selectedSeason, selectedEpisode, showPlayer]);
 
   // Build grouped crew list & role lookups for the Flicx cover credits grid + circular Crew row
   const { groupedCrew, crewByRole } = useMemo(() => {
@@ -730,7 +633,8 @@ const Details = () => {
   })();
 
   const titleAccent = getReadableAccentColor(ambientRgb);
-  const videoUrl = getVideoUrl(type!, id!, selectedServer, playerThemeHex, selectedSeason, selectedEpisode);
+  const titleAccentHex = getReadableAccentHex(ambientRgb);
+  const videoUrl = getVideoUrl(type!, id!, selectedServer, titleAccentHex, selectedSeason, selectedEpisode);
 
   const boxOfficeMultiple =
     details.budget && details.revenue && details.budget > 0 && details.revenue > details.budget
@@ -864,7 +768,7 @@ const Details = () => {
 
   return (
     <div
-      className={`min-h-screen bg-black ${showPlayer ? '' : 'transition-colors duration-1000'}`}
+      className="min-h-screen bg-black transition-colors duration-1000"
       style={ambientStyle}
     >
       <Helmet>
@@ -874,7 +778,7 @@ const Details = () => {
 
       <div className="relative z-0">
         {/* Hero Backdrop Stage (matching Flicx Cover View) */}
-        <div className={`hero-stage ${showPlayer ? '' : 'grain'} relative h-[74vh] min-h-[520px] md:h-[78vh] max-h-[760px] w-full bg-black`}>
+        <div className="hero-stage grain relative h-[74vh] min-h-[520px] md:h-[78vh] max-h-[760px] w-full bg-black">
           <img
             src={tmdb.getBackdropUrl(details.backdrop_path)}
             alt={title}
@@ -1035,42 +939,13 @@ const Details = () => {
         {showPlayer && (
           <div ref={playerRef} className="shell gutter pt-8 pb-6 scroll-mt-24">
             {!isTargetUnreleased && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
-                <div className="flex items-center gap-2.5">
-                  <Info className="h-4 w-4 text-primary shrink-0" />
-                  <p className="text-white/80">
-                    {playerSlowHint && selectedServer === 1 ? (
-                      <>
-                        Server 1 taking a while? Click{' '}
-                        <button
-                          type="button"
-                          onClick={handleReloadPlayer}
-                          className="font-semibold text-primary underline underline-offset-2 hover:text-primary/90"
-                        >
-                          Reload
-                        </button>{' '}
-                        or switch to{' '}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedServer(2);
-                            setPlayerLoading(true);
-                          }}
-                          className="font-semibold text-primary underline underline-offset-2 hover:text-primary/90"
-                        >
-                          Server 2
-                        </button>
-                        .
-                      </>
-                    ) : (
-                      <>
-                        Stream buffering or not loading? Switch between{' '}
-                        <span className="font-semibold text-primary">Server 1</span> and{' '}
-                        <span className="font-semibold text-primary">Server 2</span> below.
-                      </>
-                    )}
-                  </p>
-                </div>
+              <div className="glass mb-5 flex items-center gap-2.5 rounded-2xl px-4 py-3 text-sm">
+                <Info className="h-4 w-4 text-primary shrink-0" />
+                <p className="text-white/80">
+                  Stream not loading? Switch between{' '}
+                  <span className="font-semibold text-primary">Server 1</span> and{' '}
+                  <span className="font-semibold text-primary">Server 2</span> below.
+                </p>
               </div>
             )}
 
@@ -1106,16 +981,6 @@ const Details = () => {
                       Server 2
                     </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleReloadPlayer}
-                    title="Reload current server"
-                    aria-label="Reload current server"
-                    className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full border border-white/12 bg-white/[0.05] text-xs font-medium text-white/80 hover:bg-white/[0.12] hover:text-white transition-colors"
-                  >
-                    <RotateCw className="h-3.5 w-3.5" />
-                    <span>Reload</span>
-                  </button>
                 </div>
               )}
 
@@ -1161,10 +1026,7 @@ const Details = () => {
             </div>
 
             <div className="max-w-5xl mx-auto relative z-0 isolate">
-              <div
-                className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-[#050505] transform-gpu"
-                style={{ contain: 'layout paint' }}
-              >
+              <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/12 shadow-[0_24px_60px_rgba(0,0,0,0.9)] bg-[#050505]">
                 {isTargetUnreleased ? (
                   <div className="relative flex h-full w-full flex-col items-center justify-center px-6 py-8 text-center">
                     {details.backdrop_path && (
@@ -1210,19 +1072,15 @@ const Details = () => {
                   </div>
                 ) : (
                   <>
-                    <div
-                      aria-hidden="true"
-                      className={`absolute inset-0 flex items-center justify-center bg-black/85 z-10 pointer-events-none transition-opacity duration-300 ${
-                        playerLoading ? 'opacity-100' : 'opacity-0'
-                      }`}
-                    >
-                      <div className="w-11 h-11 border-4 border-primary/25 border-t-primary rounded-full animate-spin" />
-                    </div>
+                    {playerLoading && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black z-10 pointer-events-none">
+                        <div className="w-11 h-11 border-4 border-primary/25 border-t-primary rounded-full animate-spin" />
+                      </div>
+                    )}
                     <iframe
-                      key={`${selectedServer}-${type}-${id}-${selectedSeason}-${selectedEpisode}-${playerReloadNonce}`}
+                      key={`${selectedServer}-${type}-${id}-${selectedSeason}-${selectedEpisode}`}
                       src={videoUrl}
                       title={title}
-                      loading="eager"
                       className="absolute top-0 left-0 w-full h-full bg-black"
                       allowFullScreen
                       allow="autoplay; fullscreen *; encrypted-media; picture-in-picture; accelerometer; gyroscope"
@@ -1686,13 +1544,7 @@ const Details = () => {
 
         {/* More like this */}
         <div className="shell gutter pb-24 md:pb-12">
-          {type && id && (
-            <Recommendations
-              mediaType={type}
-              mediaId={parseInt(id)}
-              autoScroll={!showPlayer}
-            />
-          )}
+          {type && id && <Recommendations mediaType={type} mediaId={parseInt(id)} />}
         </div>
       </div>
 
