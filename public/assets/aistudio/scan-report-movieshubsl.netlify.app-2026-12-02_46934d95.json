@@ -1,0 +1,384 @@
+{
+  "mode": "passive",
+  "tech": [
+    {
+      "name": "Netlify",
+      "source": "HTTP header"
+    },
+    {
+      "name": "Google Analytics",
+      "source": "page script"
+    },
+    {
+      "name": "Google Fonts",
+      "source": "page markup"
+    }
+  ],
+  "pages": [
+    {
+      "url": "https://movieshubsl.netlify.app/",
+      "bytes": 10987,
+      "depth": 0,
+      "title": "MoviesHubSL - Watch Movies & TV Series Online",
+      "issues": 5,
+      "status": 200,
+      "contentType": "text/html"
+    }
+  ],
+  "checks": [
+    {
+      "id": "transport",
+      "name": "HTTPS enforcement & mixed content",
+      "status": "ran",
+      "testsRun": 3,
+      "findingCount": 0
+    },
+    {
+      "id": "tls",
+      "name": "TLS certificate & protocol",
+      "status": "ran",
+      "testsRun": 3,
+      "findingCount": 0
+    },
+    {
+      "id": "security-headers",
+      "name": "HTTP security headers",
+      "status": "ran",
+      "testsRun": 9,
+      "findingCount": 3
+    },
+    {
+      "id": "browser-policy",
+      "name": "Browser console policy errors (CSP / meta headers)",
+      "status": "ran",
+      "testsRun": 3,
+      "findingCount": 0
+    },
+    {
+      "id": "cookies",
+      "name": "Cookie security attributes",
+      "reason": "the site did not set any cookies on crawled pages",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "cors",
+      "name": "CORS policy (observed headers)",
+      "status": "ran",
+      "testsRun": 1,
+      "findingCount": 0
+    },
+    {
+      "id": "forms",
+      "name": "Form & credential handling",
+      "reason": "no forms found on crawled pages",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "content",
+      "name": "Information disclosure in responses",
+      "status": "ran",
+      "testsRun": 3,
+      "findingCount": 0
+    },
+    {
+      "id": "js-libraries",
+      "name": "Outdated / vulnerable JavaScript libraries",
+      "status": "ran",
+      "testsRun": 2,
+      "findingCount": 0
+    },
+    {
+      "id": "tech-fingerprint",
+      "name": "Technology fingerprinting",
+      "status": "ran",
+      "testsRun": 7,
+      "findingCount": 0
+    },
+    {
+      "id": "jwt",
+      "name": "JSON Web Token (JWT) security",
+      "reason": "no JWTs were found on crawled pages, scripts, cookies or headers",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "email-dns",
+      "name": "Email spoofing protection (SPF / DMARC)",
+      "status": "ran",
+      "testsRun": 6,
+      "findingCount": 0
+    },
+    {
+      "id": "security-txt",
+      "name": "security.txt (vulnerability disclosure contact)",
+      "status": "ran",
+      "testsRun": 1,
+      "findingCount": 0
+    },
+    {
+      "id": "subdomains",
+      "name": "Subdomain discovery (public records)",
+      "reason": "3 of 4 sources answered (unavailable: crt.sh The operation was aborted due to timeout)",
+      "status": "ran",
+      "testsRun": 4,
+      "findingCount": 0
+    },
+    {
+      "id": "exposed-files",
+      "name": "Sensitive file & directory exposure",
+      "reason": "Sends probe requests, runs only for ownership-verified assets",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "deserialization",
+      "name": "Insecure deserialization surface",
+      "status": "ran",
+      "testsRun": 1,
+      "findingCount": 0
+    },
+    {
+      "id": "idor",
+      "name": "Guessable object references (IDOR heuristic)",
+      "reason": "no object URLs addressed by a small sequential id were observed",
+      "status": "skipped",
+      "testsRun": 1,
+      "findingCount": 0
+    },
+    {
+      "id": "graphql",
+      "name": "GraphQL exposure",
+      "reason": "no GraphQL endpoint was found at conventional paths or in crawled links",
+      "status": "skipped",
+      "testsRun": 5,
+      "findingCount": 0
+    },
+    {
+      "id": "api-surface",
+      "name": "API surface & documentation exposure",
+      "status": "ran",
+      "testsRun": 13,
+      "findingCount": 0
+    },
+    {
+      "id": "oauth",
+      "name": "OAuth / OIDC configuration",
+      "reason": "no OAuth/OIDC discovery document found and no authorize links seen",
+      "status": "skipped",
+      "testsRun": 2,
+      "findingCount": 0
+    },
+    {
+      "id": "cors-probe",
+      "name": "CORS origin reflection (active probe)",
+      "reason": "Sends probe requests, runs only for ownership-verified assets",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "open-redirect-reflection",
+      "name": "Open redirect & input reflection (harmless canaries)",
+      "reason": "Sends probe requests, runs only for ownership-verified assets",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "sqli",
+      "name": "SQL injection (active probe)",
+      "reason": "Sends probe requests, runs only for ownership-verified assets",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    },
+    {
+      "id": "xss-reflected",
+      "name": "Reflected XSS (active probe)",
+      "reason": "Sends probe requests, runs only for ownership-verified assets",
+      "status": "skipped",
+      "testsRun": 0,
+      "findingCount": 0
+    }
+  ],
+  "review": [],
+  "target": "movieshubsl.netlify.app",
+  "baseUrl": "https://movieshubsl.netlify.app",
+  "summary": {
+    "grade": "B",
+    "counts": {
+      "low": 1,
+      "high": 0,
+      "info": 3,
+      "medium": 2,
+      "critical": 0
+    },
+    "riskScore": 14,
+    "reviewItems": 0,
+    "totalFindings": 6
+  },
+  "coverage": {
+    "truncated": false,
+    "pagesCrawled": 1,
+    "requestsMade": 26,
+    "urlsDiscovered": 1,
+    "maxDepthReached": 0,
+    "skippedByRobots": 0,
+    "resourcesFetched": 3
+  },
+  "findings": [
+    {
+      "title": "Missing Content-Security-Policy header",
+      "cwe_id": "CWE-693",
+      "affected": [
+        "https://movieshubsl.netlify.app/"
+      ],
+      "category": "Missing HTTP Headers Found",
+      "evidence": "No Content-Security-Policy header on 1 of 1 HTML page(s), e.g. https://movieshubsl.netlify.app/",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "cvss_score": 4.7,
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP",
+          "label": "MDN: Content-Security-Policy"
+        },
+        {
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+          "label": "OWASP CSP cheat sheet"
+        }
+      ],
+      "description": "No Content-Security-Policy is set, removing a key defence-in-depth layer that limits the damage of cross-site scripting and content injection.",
+      "fingerprint": "headers:missing-csp",
+      "remediation_steps": [
+        "Start with `Content-Security-Policy-Report-Only` to learn what your pages load, then enforce a policy such as `default-src 'self'; object-src 'none'; frame-ancestors 'self'`.",
+        "Prefer nonces/hashes over 'unsafe-inline'."
+      ]
+    },
+    {
+      "title": "No clickjacking protection (X-Frame-Options / frame-ancestors)",
+      "cwe_id": "CWE-1021",
+      "affected": [
+        "https://movieshubsl.netlify.app/"
+      ],
+      "category": "Missing HTTP Headers Found",
+      "evidence": "Neither X-Frame-Options nor CSP frame-ancestors header on 1 of 1 HTML page(s), e.g. https://movieshubsl.netlify.app/",
+      "severity": "medium",
+      "confidence": "confirmed",
+      "cvss_score": 4.3,
+      "references": [
+        {
+          "url": "https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html",
+          "label": "OWASP Clickjacking Defense"
+        }
+      ],
+      "description": "Pages can be embedded in an attacker's <iframe>, enabling clickjacking (tricking users into clicking hidden UI). Neither X-Frame-Options nor a CSP frame-ancestors directive is present.",
+      "fingerprint": "headers:missing-clickjacking-protection",
+      "remediation_steps": [
+        "Send `Content-Security-Policy: frame-ancestors 'self'` (or `X-Frame-Options: SAMEORIGIN`) on all HTML responses."
+      ]
+    },
+    {
+      "title": "Missing X-Content-Type-Options: nosniff",
+      "cwe_id": "CWE-693",
+      "affected": [
+        "https://movieshubsl.netlify.app/"
+      ],
+      "category": "Missing HTTP Headers Found",
+      "evidence": "X-Content-Type-Options is not \"nosniff\" on 1 of 1 HTML page(s), e.g. https://movieshubsl.netlify.app/",
+      "severity": "low",
+      "confidence": "confirmed",
+      "cvss_score": 3.1,
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Content-Type-Options",
+          "label": "MDN: X-Content-Type-Options"
+        }
+      ],
+      "description": "Browsers may MIME-sniff responses and execute content as a different type than declared.",
+      "fingerprint": "headers:missing-nosniff",
+      "remediation_steps": [
+        "Send `X-Content-Type-Options: nosniff` on all responses."
+      ]
+    },
+    {
+      "title": "Missing Permissions-Policy header",
+      "cwe_id": "CWE-693",
+      "affected": [
+        "https://movieshubsl.netlify.app/"
+      ],
+      "category": "Missing HTTP Headers Found",
+      "evidence": "No Permissions-Policy on 1 of 1 HTML page(s), e.g. https://movieshubsl.netlify.app/",
+      "severity": "info",
+      "confidence": "confirmed",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy",
+          "label": "MDN: Permissions-Policy"
+        }
+      ],
+      "description": "No Permissions-Policy restricts powerful browser features (camera, microphone, geolocation) for the page and any embedded frames.",
+      "fingerprint": "headers:missing-permissions-policy",
+      "remediation_steps": [
+        "Send a `Permissions-Policy` that disables features the site doesn't use, e.g. `camera=(), microphone=(), geolocation=()`."
+      ]
+    },
+    {
+      "title": "Missing Referrer-Policy header",
+      "cwe_id": "CWE-200",
+      "affected": [
+        "https://movieshubsl.netlify.app/"
+      ],
+      "category": "Missing HTTP Headers Found",
+      "evidence": "No Referrer-Policy on 1 of 1 HTML page(s), e.g. https://movieshubsl.netlify.app/",
+      "severity": "info",
+      "confidence": "confirmed",
+      "references": [
+        {
+          "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Referrer-Policy",
+          "label": "MDN: Referrer-Policy"
+        }
+      ],
+      "description": "Without an explicit policy, browsers apply their default, which can leak full URLs (including query strings) to other sites.",
+      "fingerprint": "headers:missing-referrer-policy",
+      "remediation_steps": [
+        "Send `Referrer-Policy: strict-origin-when-cross-origin` (or stricter)."
+      ]
+    },
+    {
+      "title": "No security.txt disclosure contact",
+      "category": "Security Hygiene",
+      "evidence": "GET https://movieshubsl.netlify.app/.well-known/security.txt → 200 without a Contact: field",
+      "severity": "info",
+      "confidence": "confirmed",
+      "references": [
+        {
+          "url": "https://www.rfc-editor.org/rfc/rfc9116",
+          "label": "RFC 9116"
+        }
+      ],
+      "description": "No valid /.well-known/security.txt was found, so researchers have no standard way to report vulnerabilities to you.",
+      "fingerprint": "hygiene:no-security-txt",
+      "remediation_steps": [
+        "Publish /.well-known/security.txt with at least `Contact:` and `Expires:` fields."
+      ]
+    }
+  ],
+  "startedAt": "2026-12-02T13:10:41.140Z",
+  "durationMs": 18827,
+  "subdomains": [],
+  "completedAt": "2026-12-02T13:10:59.967Z",
+  "limitations": [
+    "No scanner can find every vulnerability. A clean report means none of the checks listed below found a verifiable issue, it is not a guarantee of security.",
+    "Findings are reported only when backed by concrete evidence (confirmed/high confidence). Banner- or heuristic-based observations are listed separately under “Needs manual review” and do not affect the score.",
+    "The scanner does not log in, so authenticated areas, business logic, and anything behind forms are out of scope.",
+    "This free scan is non-intrusive: it only requests pages a normal visitor or search engine would, and does not probe for hidden files, test CORS reflection, or inject test values. Those checks run for ownership-verified assets."
+  ],
+  "schemaVersion": 1
+}

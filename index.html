@@ -169,25 +169,30 @@
         
         var bg = document.getElementById('splash-bg');
         if (bg) {
-          // create 5 rows
-          var html = '';
           var posterIdx = 0;
           var numPosters = posters.length;
-          
+          var frag = document.createDocumentFragment();
+
           for (var r = 0; r < 5; r++) {
-            var dir = (r % 2 === 0) ? 'left' : 'right';
-            html += '<div class="splash-row ' + dir + '">';
-            // Add 16 posters per row, duplicate them so it scrolls seamlessly
-            var rowHtml = '';
+            var row = document.createElement('div');
+            row.className = 'splash-row ' + ((r % 2 === 0) ? 'left' : 'right');
+            var rowUrls = [];
             for (var p = 0; p < 16; p++) {
-              rowHtml += '<img class="splash-poster" src="' + posters[posterIdx % numPosters] + '" alt="" loading="lazy" />';
+              rowUrls.push(posters[posterIdx % numPosters]);
               posterIdx++;
             }
-            // duplicate
-            html += rowHtml + rowHtml;
-            html += '</div>';
+            var allUrls = rowUrls.concat(rowUrls);
+            for (var k = 0; k < allUrls.length; k++) {
+              var img = document.createElement('img');
+              img.className = 'splash-poster';
+              img.src = allUrls[k];
+              img.alt = '';
+              img.loading = 'lazy';
+              row.appendChild(img);
+            }
+            frag.appendChild(row);
           }
-          bg.innerHTML = html;
+          bg.appendChild(frag);
         }
       })();
     </script>    <div class="splash-overlay"></div>
