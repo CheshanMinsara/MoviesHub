@@ -5,9 +5,14 @@ import { MovieRow } from '@/components/MovieRow';
 interface RecommendationsProps {
   mediaType: 'movie' | 'tv';
   mediaId: number;
+  autoScroll?: boolean;
 }
 
-export const Recommendations: React.FC<RecommendationsProps> = ({ mediaType, mediaId }) => {
+export const Recommendations: React.FC<RecommendationsProps> = ({
+  mediaType,
+  mediaId,
+  autoScroll = true,
+}) => {
   const [recommendations, setRecommendations] = useState<Movie[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -38,6 +43,7 @@ export const Recommendations: React.FC<RecommendationsProps> = ({ mediaType, med
         movies={recommendations}
         isLoading={isLoading}
         mediaType={mediaType}
+        autoScroll={autoScroll}
       />
     </div>
   );

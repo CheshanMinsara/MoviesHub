@@ -36,6 +36,9 @@
   
   <!-- Preconnect to critical domains for faster resource loading -->
   <link rel="preconnect" href="https://image.tmdb.org" crossorigin>
+  <link rel="preconnect" href="https://vidfast.vc" crossorigin>
+  <link rel="dns-prefetch" href="https://vidfast.vc">
+  <link rel="dns-prefetch" href="https://embed.vidrift.net">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   
@@ -127,6 +130,8 @@
     }
 
     #app-splash.hide { opacity: 0; pointer-events: none; }
+    #app-splash.hide .splash-row,
+    #app-splash.hide .bar::after { animation: none; }
     
     #app-splash .brand {
       font-size: 3.5rem; font-weight: 800; letter-spacing: -0.025em;
