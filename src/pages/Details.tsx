@@ -41,13 +41,9 @@ const getVideoUrl = (
   const cleanHex = themeHex.replace(/^#/, '');
 
   if (server === 2) {
-    const vidriftParams = new URLSearchParams({
-      brandColor: cleanHex,
-      brand: 'MoviesHubSL',
-    });
     return type === 'movie'
-      ? `https://embed.vidrift.net/embed/movie/${tmdbId}?${vidriftParams.toString()}`
-      : `https://embed.vidrift.net/embed/tv/${tmdbId}/${s || 1}/${e || 1}?${vidriftParams.toString()}`;
+      ? `https://player.cinezo.live/embed/movie/${tmdbId}`
+      : `https://player.cinezo.live/embed/tv/${tmdbId}/${s || 1}/${e || 1}`;
   }
 
   const params = new URLSearchParams({

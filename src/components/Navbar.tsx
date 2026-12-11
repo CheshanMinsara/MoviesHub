@@ -197,13 +197,7 @@ export const Navbar = () => {
 
     const updateScrollChrome = () => {
       rafId = 0;
-      const y = window.scrollY;
-      setIsScrolled(y > 16);
-      if (headerRef.current) {
-        // Gentle oscillating horizontal liquid specular sheen tied to scroll position
-        const sheen = 50 + Math.sin(y * 0.008) * 32;
-        headerRef.current.style.setProperty('--liquid-sheen', `${sheen.toFixed(1)}%`);
-      }
+      setIsScrolled(window.scrollY > 16);
     };
 
     const onScroll = () => {
